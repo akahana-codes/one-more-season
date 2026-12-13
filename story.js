@@ -20,6 +20,37 @@ const STORY = {
     "You're also SGA's Administrative VP, IFC's VP of PR and Marketing, and on the esports team. And a student.",
     "Every choice costs Hours. If you run out, Capacity covers the rest."
   ],
+
+  /* "Why the stat changed": one line per option, shown after you choose. Keyed scene.option. Describes the game's logic, not claims about real events. */
+  why: {
+    "moveIn.jr": "Being visible on move-in day builds Community Health. It costs 1 Hour.",
+    "moveIn.spivey": "Starting with the residents you know best builds Community Health. It costs 1 Hour.",
+    "moveIn.float": "Moving where the day needs you helps residents (Community) and your team (Trust). Same 1 Hour.",
+    "calendar.backwards": "Rules first means fewer gaps later, so Trust rises. It costs 3 Hours and some Capacity. Driven gives a small Capacity bonus: working backwards from a goal gives you something to push toward.",
+    "calendar.fast": "Fast saves Hours, but the problems land on teammates' nights. Trust drops.",
+    "calendar.twice": "Checking twice earns the team's confidence, but 4 Hours and the extra effort cost Capacity. Overthinker adds a little Trust because the checking shows.",
+    "swap.quick": "Quick keeps the line moving. Trust rises a little, but nobody checked the side effects.",
+    "swap.check": "The extra Hour catches a spacing problem before it becomes someone's bad week. Trust rises more. Overthinker adds a bit because this is exactly where checking twice pays.",
+    "show.both": "Showing up and staying reachable builds Trust and Community. Doing two things at once costs Capacity. Encouraged adds Trust because the team notices who shows up.",
+    "show.ifc": "You keep the IFC commitment and lose the moment. A small Trust gain, nothing for Community.",
+    "show.rest": "Rest restores Capacity. People notice an empty seat, so Trust slips.",
+    "point.sga": "Matching a resident with something they care about builds Community. Encouraged adds Trust: positive nudges tend to land.",
+    "point.greek": "Matching a resident with something they care about builds Community.",
+    "point.esports": "Matching a resident with something they care about builds Community.",
+    "point.ra": "Honest advice about the job builds Community and a little more Trust with the person you are talking to.",
+    "leap.mc": "Hosting well helps Community a little. You keep your evening, so Capacity is untouched.",
+    "leap.qa": "Answering questions all weekend helps many people, so Community climbs. It costs 4 Hours.",
+    "leap.all": "Taking every job, visible or not, builds the most Community. It also costs the most: 6 Hours and a big Capacity hit.",
+    "systems.alone": "Carrying everything works until it doesn't. Capacity falls and Community suffers because you are stretched too thin to show up. Night Owl: late nights keep it going a little longer.",
+    "systems.cut": "Dropping something protects your hours, but the people depending on it feel it. Trust and Community both fall.",
+    "systems.share": "Sharing the load takes 3 Hours up front, then returns Capacity and Trust, and the team gets to own part of the work. Driven adds a small bonus: a goal makes handoffs clear."
+  },
+  tutorial: [
+    { h: "Hours", t: "Every choice costs Hours. Each phase gives you a budget. If you spend more than you have, you pay in Capacity." },
+    { h: "Three numbers", t: "Staff Trust, Community Health and Capacity run from 0 to 100. Doing well on one often costs another. That is the point." },
+    { h: "Traits and epiphanies", t: "Some choices give a trait, which nudges a stat when it fits the moment. Some scenes end with an epiphany, a lesson you can carry forward." },
+    { h: "Receipts and no score", t: "Real numbers and records unlock as you go. Open the Receipts drawer any time. There is no grade and no wrong answer. At the end you can compare your season with Matt's." }
+  ],
   scenes: [
     {
       id: "moveIn", phase: 0, kind: "choice", title: "Move-In", date: "Aug 22, 6:00 AM", answers: [4],

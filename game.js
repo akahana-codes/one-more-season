@@ -17,12 +17,27 @@
     if (typeof ANSWERS === "undefined" || !ANSWERS.items || !ANSWERS.items.length) return false;
     return ANSWERS.approved || /^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname);
   }
+
+  /* ---------- small inline icons (decorative, aria-hidden) ---------- */
+  const ICON = {
+    trust: '<path d="M4 12l5 5L20 6" />',
+    community: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 20c0-2.5 1.6-4.4 4-4.8"/>',
+    capacity: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3"/><path d="M6 11v3M9 11v3"/>',
+    driven: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    encouraged: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
+    overthinker: '<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',
+    nightowl: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
+    default: '<circle cx="12" cy="12" r="8"/>'
+  };
+  function icon(name) { return `<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[name] || ICON.default}</svg>`; }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function show(html, cls) {
     main.className = cls || "";
     main.innerHTML = html;
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    const sr = $("sr"), hd = main.querySelector("h1, h2");
+    if (sr && hd) { sr.textContent = ""; setTimeout(() => { sr.textContent = hd.textContent; }, 50); }  // announce the new screen by its heading only
   }
   function bind(id, fn) { const el = $(id); if (el) el.addEventListener("click", fn); }
 
@@ -52,13 +67,20 @@
       p += fast ? 50 : 14 + Math.random() * 10;
       $("lbar").style.width = Math.min(100, p) + "%";
       $("ltip").textContent = tips[Math.min(tips.length - 1, Math.floor(p / 26))];
-      if (p >= 100) { clearInterval(t); setTimeout(intro, fast ? 0 : 250); }
+      if (p >= 100) { clearInterval(t); setTimeout(tutorial, fast ? 0 : 250); }
     }, fast ? 20 : 260);
   }
 
   function statBars(st) {
-    return Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${S.statNames[k]}</span><span>${st[k]}</span></div>
+    return Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${icon(k)} ${S.statNames[k]}</span><span>${st[k]}</span></div>
       <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${st[k]}" aria-valuemin="0" aria-valuemax="100"><i style="width:${st[k]}%"></i></div></div>`).join("");
+  }
+
+  function tutorial() {
+    show(`<section><h2>How this works</h2>
+      ${S.tutorial.map((c) => `<div class="card"><h3>${esc(c.h)}</h3><p>${esc(c.t)}</p></div>`).join("")}
+      <div class="stack"><button class="primary" id="tgo">Got it</button><button class="ghost" id="tskip">Skip</button></div></section>`);
+    bind("tgo", intro); bind("tskip", intro);
   }
 
   function intro() {
@@ -68,7 +90,7 @@
       <div class="card prose">${S.intro.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
       <div class="card">${statBars(state.stats)}<p class="hours">Hours this phase: ${state.hours}</p></div>
       <div class="card"><h3>Traits</h3><p class="muted">Each one nudges a stat when it fits the moment.</p>
-        <ul>${S.traits.map((t) => `<li><b>${esc(t.label)}</b>: ${esc(t.blurb)}</li>`).join("")}</ul></div>
+        <ul>${S.traits.map((t) => `<li>${icon(t.id)} <b>${esc(t.label)}</b>: ${esc(t.blurb)}</li>`).join("")}</ul></div>
       <button class="primary" id="start">Start the season</button></section>`);
     bind("start", () => phaseBanner());
   }
@@ -82,7 +104,7 @@
 
   function hud() {
     const eff = E.statusEffects(state);
-    return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${S.statNames[k]}</span><span>${state.stats[k]}</span></div>
+    return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${icon(k)} ${S.statNames[k]}</span><span>${state.stats[k]}</span></div>
       <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${state.stats[k]}" aria-valuemin="0" aria-valuemax="100"><i style="width:${state.stats[k]}%"></i></div></div>`).join("")}
       <div class="hours" aria-label="Hours left">Hours ${state.hours}</div></div>
       <div class="chips">${eff.map((e) => `<span class="chip ${e.kind}" title="${esc(e.text)}">${esc(e.name)}</span>`).join("")}</div></div>`;
@@ -114,6 +136,7 @@
     const eff = E.statusEffects(state);
     show(`${hud()}
       <section class="card"><h2>${esc(sc.title)}</h2>
+        ${S.why && S.why[sc.id + "." + opt.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + opt.id])}</p>` : ""}
         ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p><p class="notes">${esc(res.notes.join(" · "))}</p></div>` : `<p class="notes">${esc(res.notes.join(" · "))}</p>`}
         ${sc.epiphany ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b><br>${esc(sc.epiphany.text)}</div>` : ""}
         ${sc.reveal ? `<div class="reveal"><div class="then">${esc(sc.reveal.then)}</div><div class="now">${esc(sc.reveal.now)}</div></div>` : ""}
@@ -138,10 +161,20 @@
   function review() {
     const eff = E.statusEffects(state), lean = E.leaning(state);
     const leanText = { people: "You leaned toward people.", systems: "You leaned toward systems.", tasks: "You leaned toward getting tasks done.", balanced: "You split your time between people, tasks and systems." }[lean];
+    const mt = E.newState(S); while (mt.idx < S.scenes.length) E.skipPhase(mt, S);
+    const chosen = S.scenes.filter((sc) => sc.kind === "choice" && state.done[sc.id]);
+    const picks = chosen.map((sc) => { const you = sc.options.find((o) => o.id === state.done[sc.id]), m = E.canonOption(sc); return { title: sc.title, you: you.label, matt: m.label, same: you.id === m.id }; });
+    const traitList = chosen.map((sc) => sc.options.find((o) => o.id === state.done[sc.id])).filter((o) => o && o.trait).map((o) => o.trait);
     show(`<section><h2>Season Review</h2>
       <div class="card">${statBars(state.stats)}<div class="chips">${eff.map((e) => `<span class="chip ${e.kind}">${esc(e.name)}</span>`).join("")}</div></div>
       <div class="card"><h3>Your run</h3><p>${leanText}</p>
-        <p class="muted">This isn't a grade. These are real choices from Matt's fall. His own season leaned toward people first, with the on-call calendar and trackers behind it.</p></div>
+        <p class="muted">Not a grade. Here is your season next to Matt's real one.</p>
+        <table class="compare"><thead><tr><th></th><th>You</th><th>Matt</th></tr></thead><tbody>
+          ${Object.keys(S.statNames).map((k) => `<tr><th scope="row">${esc(S.statNames[k])}</th><td>${state.stats[k]}</td><td>${mt.stats[k]}</td></tr>`).join("")}
+        </tbody></table></div>
+      <div class="card"><h3>Scene by scene</h3><ul class="runlist">${picks.map((p) => `<li><b>${esc(p.title)}</b><br>You: ${esc(p.you)}<br>Matt: ${esc(p.matt)}${p.same ? ' <span class="chip">same</span>' : ""}</li>`).join("")}</ul>
+        <p class="muted">You matched Matt on ${picks.filter((p) => p.same).length} of ${picks.length} choices. A different choice is not a worse one. These are the calls he made with what he knew then.</p></div>
+      ${traitList.length ? `<div class="card"><h3>What your traits did</h3><ul>${traitList.map((t) => `<li>${icon(t.id)} <b>${esc(t.note)}</b>: ${esc(S.statNames[t.stat])} +${t.amt}</li>`).join("")}</ul></div>` : ""}
       <div class="card"><h3>Epiphanies</h3><ul>${state.epiphanies.map((e) => `<li><b>${esc(e.name)}</b>: ${esc(e.text)}</li>`).join("")}</ul></div>
       <div class="card"><h3>The data</h3><p class="big">${esc(S.referral.headline)}</p>
         <p class="muted">${esc(S.referral.note)}</p><p class="quote">${esc(S.referral.jo)}</p></div>
@@ -159,7 +192,7 @@
     const phases = S.phases.map((ph, pi) => `<h2 class="phase-banner">${esc(ph.name)}</h2>${S.scenes.filter((s) => s.phase === pi).map((sc) => {
       const o = E.canonOption(sc);
       return `<article class="card" id="scene-${sc.id}"><div class="scene-head"><h3>${esc(sc.title)}</h3><span class="date">${esc(sc.date)}</span></div>${promptChips(sc)}
-        <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}${(o.canonResult || o.result) ? `<p><b>What Matt did:</b> ${esc(o.canonResult || o.result)}</p>` : ""}</div>
+        <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}${(o.canonResult || o.result) ? `<p><b>What Matt did:</b> ${esc(o.canonResult || o.result)}</p>` : ""}${S.why && S.why[sc.id + "." + o.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + o.id])}</p>` : ""}</div>
         ${sc.epiphany ? `<div class="epiphany"><b>${esc(sc.epiphany.name)}</b><br>${esc(sc.epiphany.text)}</div>` : ""}
         ${sc.reveal ? `<div class="reveal"><div class="then">${esc(sc.reveal.then)}</div><div class="now">${esc(sc.reveal.now)}</div></div>` : ""}
         ${photoHtml(sc.photo)}${clipHtml(sc.clip)}
@@ -177,7 +210,7 @@
 
   function answersScreen() {
     $("topbar").hidden = true;
-    const preview = ANSWERS.approved ? "" : `<div class="epiphany"><b>Preview only.</b> Not approved, so this page is hidden on the public build. Items marked draft are Claude's drafts.</div>`;
+    const preview = ANSWERS.approved ? "" : `<div class="epiphany"><b>Preview only.</b> Not approved, so this page is hidden on the public build. Items marked draft are not final.</div>`;
     show(`<section><h1>The five answers</h1><p class="muted">The five application prompts, answered in writing. The scenes behind each answer are linked.</p>${preview}
       ${ANSWERS.items.map((it) => {
         const scenes = S.scenes.filter((s) => (s.answers || []).includes(it.n));
