@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const main = $("main");
   let state = null;
-  let settings = { size: "normal", motion: "auto" };
+  let settings = { size: "normal", motion: "auto", theme: "auto" };
 
   /* ---------- settings (localStorage is optional) ---------- */
   function loadSettings() { try { const v = JSON.parse(localStorage.getItem("hra-settings")); if (v) settings = Object.assign(settings, v); } catch (e) {} applySettings(); }
@@ -11,6 +11,7 @@
   function applySettings() {
     document.documentElement.dataset.size = settings.size;
     document.documentElement.dataset.motion = settings.motion === "reduce" ? "reduce" : "";
+    if (settings.theme === "light" || settings.theme === "dark") document.documentElement.dataset.theme = settings.theme; else delete document.documentElement.dataset.theme;
   }
 
   function answersAvailable() {
@@ -226,10 +227,12 @@
   function settingsScreen(back) {
     show(`<section><h2>Settings</h2>
       <div class="settings-row"><span>Larger text</span><button id="sSize">${settings.size === "large" ? "On" : "Off"}</button></div>
+      <div class="settings-row"><span>Color theme</span><button id="sTheme">${settings.theme === "light" ? "Light" : settings.theme === "dark" ? "Dark" : "Match device"}</button></div>
       <div class="settings-row"><span>Reduce motion</span><button id="sMotion">${settings.motion === "reduce" ? "On" : "Off"}</button></div>
       <div class="settings-row"><span>Show which prompt each scene answers</span><button id="sTags">${S.promptTagsOff ? "Off" : "On"}</button></div>
       <p><button id="sBack" class="primary">Back</button></p></section>`);
     bind("sSize", () => { settings.size = settings.size === "large" ? "normal" : "large"; saveSettings(); settingsScreen(back); });
+    bind("sTheme", () => { settings.theme = settings.theme === "auto" ? "light" : settings.theme === "light" ? "dark" : "auto"; saveSettings(); settingsScreen(back); });
     bind("sMotion", () => { settings.motion = settings.motion === "reduce" ? "auto" : "reduce"; saveSettings(); settingsScreen(back); });
     bind("sTags", () => { S.promptTagsOff = !S.promptTagsOff; settingsScreen(back); });
     bind("sBack", back);
