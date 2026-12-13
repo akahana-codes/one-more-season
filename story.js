@@ -1,0 +1,147 @@
+const STORY = {
+  title: "ONE MORE SEASON",
+  subtitle: "A reapplication, played.",
+  start: { trust: 50, community: 50, capacity: 70 },
+  statNames: { trust: "Staff Trust", community: "Community Health", capacity: "Capacity" },
+  promptNames: { 1: "Why return", 2: "Hardest conflict", 3: "My role on the team", 4: "Representing FSC", 5: "Favorite memory" },
+  traits: [
+    { id: "driven", label: "Driven", blurb: "Works best backwards from a goal." },
+    { id: "encouraged", label: "Encouraged", blurb: "Runs on positive reinforcement." },
+    { id: "overthinker", label: "Overthinker", blurb: "Checks twice. Sometimes three times." },
+    { id: "nightowl", label: "Night Owl", blurb: "Deepest work late at night or very early." }
+  ],
+  phases: [
+    { id: "aug", name: "August", sub: "Getting set up", hours: 6 },
+    { id: "fall", name: "September – October", sub: "Out in the halls", hours: 12 },
+    { id: "late", name: "November – December", sub: "The home stretch", hours: 8 }
+  ],
+  intro: [
+    "You're Matt Hang, Head RA for Spivey and JR-S.",
+    "You're also SGA's Administrative VP, IFC's VP of PR and Marketing, and on the esports team. And a student.",
+    "Every choice costs Hours. If you run out, Capacity covers the rest."
+  ],
+  scenes: [
+    {
+      id: "moveIn", phase: 0, kind: "choice", title: "Move-In", date: "Aug 22, 6:00 AM", answers: [4],
+      text: ["Move-in starts at 6:00 AM. You're covering JR and Spivey, your own section plus backup for the rest of the team."],
+      options: [
+        { id: "jr", label: "Start in JR", hours: 1, fx: { community: 4 }, tag: "people", result: "You start in JR and stay until things settle." },
+        { id: "spivey", label: "Start in Spivey", hours: 1, fx: { community: 4 }, tag: "people", result: "You start with the first-years you know best." },
+        { id: "float", label: "Float wherever you're needed", hours: 1, fx: { community: 4, trust: 3 }, tag: "people", canon: true, result: "You bounce between JR and Spivey all day, helping residents and backing up your team." }
+      ],
+      epiphany: { name: "Involved", text: "You meet residents often, and they know you. That makes it easier to point them to resources and to pick up material for MocTalks." },
+      receipts: [{ label: "Move-in shift", detail: "Worked Aug 22 from 6:00 AM through end of day across JR and Spivey.", source: "Matt's records" }]
+    },
+    {
+      id: "calendar", phase: 0, kind: "choice", title: "The On-Call Calendar", date: "August", answers: [3],
+      text: ["18 RAs, August through December, 134 shifts.", "As HRA you're the one making sure every night is covered and nobody gets stuck with back-to-back duty."],
+      options: [
+        { id: "backwards", label: "Start from the goal: no gaps, spacing rules first", hours: 3, fx: { trust: 3, capacity: -8 }, tag: "system", trait: { id: "driven", stat: "capacity", amt: 5, note: "Driven" }, canon: true, result: "You set the spacing rules first and then fill in names." },
+        { id: "fast", label: "Fill it in quickly and fix problems later", hours: 1, fx: { trust: -4 }, tag: "task", result: "It's done fast. The spacing fixes pile up afterward." },
+        { id: "twice", label: "Build it twice to check it", hours: 4, fx: { trust: 5, capacity: -6 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, result: "Two versions, one keeper. It's solid and it took a while." }
+      ],
+      reveal: { then: "What Matt did: built the calendar for the whole team and kept revising it.", now: "The log shows 8+ spacing fixes this cycle and no unfilled days." },
+      receipts: [
+        { label: "On-call calendar", detail: "18 RAs, 134 shifts, August through December. No unfilled days found in the logged calendar.", source: "On-call calendar" },
+        { label: "Spacing fixes", detail: "8+ scheduling and spacing fixes logged this cycle.", source: "On-call calendar" }
+      ]
+    },
+    {
+      id: "swap", phase: 1, kind: "choice", title: "A Swap Request", date: "Sept 9", answers: [3],
+      text: ["An RA needs Thursday, Sept 24 covered, and the request comes to you by text.", "You could set it up in a minute."],
+      options: [
+        { id: "quick", label: "Set up the swap and move on", hours: 1, fx: { trust: 2 }, tag: "task", result: "Done fast. Nobody checked what the new dates do to the calendar." },
+        { id: "check", label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix." }
+      ],
+      epiphany: { name: "Catch the Side Effect", text: "A swap isn't done until you've checked what else it changes." },
+      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged.", source: "Matt's records" }]
+    },
+    {
+      id: "ashley", phase: 1, kind: "beat", title: "Backing Up the Words", date: "Sept 20", answers: [1, 3],
+      text: ["Sept 20. Ashley wins RA of the Month for August.", "You had advocated for her nomination."],
+      options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 5 }, tag: "people", canon: true, result: "" }],
+      receipts: [{ label: "RA of the Month, August 2026", detail: "Ashley (JR-S) won, the first named mentee outcome from Matt's nomination advocacy.", source: "RA of the Month results" }]
+    },
+    {
+      id: "show", phase: 1, kind: "choice", title: "Which Night Do You Show Up For?", date: "Fall", answers: [3],
+      text: ["It's a Tuesday and three things want the same evening.", "You're on call, IFC needs you, and an RA on your team is hosting a sorority event."],
+      options: [
+        { id: "both", label: "Go to the event and keep the on-call phone on you", hours: 2, fx: { trust: 5, community: 3, capacity: -9 }, tag: "people", trait: { id: "encouraged", stat: "trust", amt: 4, note: "Encouraged" }, canon: true, result: "You're there and reachable. You tell people to get creative with how they handle problems, and to think about applying for HRA." },
+        { id: "ifc", label: "Do IFC first and text your support", hours: 1, fx: { trust: 2 }, tag: "task", result: "IFC gets done. You miss the event." },
+        { id: "rest", label: "Stay in", hours: 0, fx: { capacity: 10, trust: -3 }, tag: "task", result: "You get some rest. People notice who came." }
+      ],
+      reveal: { then: "What Matt did: went to RA events and involvements, including while on call or with IFC also pulling at him.", now: "On Nov 27, an on-call day over Thanksgiving, he stayed on campus and checked in on the team, then spent the late night talking with the RAs who stayed." },
+      receipts: [
+        { label: "People first", detail: "Attended RAs' own events and involvements while on call or balancing IFC.", source: "Matt's records" },
+        { label: "Nov 27 check-in", detail: "On-call day over Thanksgiving: stayed on campus, checked in on the team as HRA and as a friend, and spent the late night talking with RAs who stayed.", source: "Matt's records" }
+      ],
+      photo: { src: null, alt: "Matt with Tyree, Lillian, Rose and Megan", caption: "With Tyree, Lillian, Rose and Megan." }
+    },
+    {
+      id: "point", phase: 1, kind: "choice", title: "Point Them Somewhere", date: "Fall", answers: [1],
+      text: ["A resident mentions something they're curious about.", "Residents know you by now, and you spend time in a few different worlds, so you can usually tell which one fits. Where do you send them?"],
+      options: [
+        { id: "sga", label: "Student Government", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", trait: { id: "encouraged", stat: "community", amt: 2, note: "Encouraged" }, canon: true, canonResult: "You ask what they like first, then point them to whichever fits.", result: "They come to a meeting." },
+        { id: "greek", label: "Greek life", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They go to an info night." },
+        { id: "esports", label: "Esports", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They check out the team." },
+        { id: "ra", label: "Becoming an RA", hours: 1, fx: { community: 6, trust: 3 }, tag: "people", result: "You tell them what the job is really like and let them think about it." }
+      ],
+      epiphany: { name: "Matchmaker", text: "Being involved in a lot of places helps you see which one fits which person." },
+      receipts: []
+    },
+    {
+      id: "leap", phase: 1, kind: "choice", title: "Camp LEAP", date: "Oct 16–18", answers: [4],
+      text: ["Camp LEAP. FSC is hosting a student leadership conference with 175+ attendees.", "You're assigned to host Friday's Opening Ceremony. Everything else is up to you."],
+      photo: { src: null, alt: "Camp LEAP", caption: "" },
+      options: [
+        { id: "mc", label: "Host the ceremony and head out", hours: 2, fx: { community: 4 }, tag: "task", result: "The ceremony goes well and you get your evening back." },
+        { id: "qa", label: "Host, then answer questions around the conference", hours: 4, fx: { community: 8, trust: 3 }, tag: "people", result: "You spend the weekend pointing people where they need to go." },
+        { id: "all", label: "Host, answer questions, and help with set-up and take-down", hours: 6, fx: { community: 10, trust: 3, capacity: -14 }, tag: "people", canon: true, result: "You take whatever jobs come up, big or small, including the setup and cleanup." }
+      ],
+      receipts: [{ label: "Camp LEAP", detail: "Opening Ceremony host (Fri Oct 16, 175+ attendees), answered questions, and helped with set-up and take-down through the weekend.", source: "Matt's records" }]
+    },
+    {
+      id: "systems", phase: 2, kind: "choice", title: "Mine to Carry", date: "November", answers: [2],
+      text: ["As Head RA, you support a staff of sixteen. Outside ResLife you have SGA, IFC and esports, and each one comes with its own risks and rewards.", "Somewhere along the way you started treating every expectation as yours to carry alone. If something slipped, you figured you hadn't done enough."],
+      options: [
+        { id: "alone", label: "Carry all of it yourself", hours: 1, fx: { capacity: -12, community: -4 }, tag: "task", trait: { id: "nightowl", stat: "capacity", amt: 4, note: "Night Owl" }, result: "It works for a while. Then something small slips and you take it personally." },
+        { id: "cut", label: "Drop something", hours: 1, fx: { trust: -4, community: -6 }, tag: "task", result: "One area gets less than it should." },
+        { id: "share", label: "Hand pieces to the team and check in", hours: 3, fx: { capacity: 6, trust: 3, community: 4 }, tag: "people", trait: { id: "driven", stat: "capacity", amt: 4, note: "Driven" }, canon: true, result: "You hand pieces to the team, set up check-ins, and stop treating every miss as yours." }
+      ],
+      reveal: { then: "What Matt did: treated every expectation as his to carry alone, and took every slip personally.", now: "Now: being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
+      epiphany: { name: "Trust the Team", text: "Being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
+      receipts: [{ label: "Shared load", detail: "Moved from carrying every expectation alone to handing off and checking in, with the on-call calendar, trackers and logs as the structure.", source: "Matt's records" }]
+    },
+    {
+      id: "martins", phase: 2, kind: "beat", title: "Tea and Social", date: "Nov 30", answers: [4],
+      text: ["You and three fellow RAs go to a tea and social with President Jeremy P. Martin and Tia Martin.", "You talk ResLife and campus with the other student leaders there.", "A shuttle to the Walk to End Alzheimer's comes up in the conversation. It ends up running, with roughly a shuttle-full of students, athletes and two Mocettes."],
+      photo: { src: null, alt: "Tea and social", caption: "" },
+      options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
+      receipts: [{ label: "Tea and social", detail: "Nov 30: met with President Martin, Tia Martin and student leaders about ResLife and campus. A student shuttle to the Walk to End Alzheimer's was discussed there and later ran, carrying roughly a shuttle-full of students, athletes and two Mocettes.", source: "Matt's records" }]
+    },
+    {
+      id: "memory", phase: 2, kind: "beat", quiet: true, title: "The Part That Stuck", date: "Oct 23", answers: [5],
+      text: [
+        "Back to October 23.",
+        "Wii Party 3 with Tyree, Lillian and Rose, then a McDonald's run at 12 AM. Everyone ordered their favorite, and you got three McChickens.",
+        "Somewhere in there, Tyree says you and Priscilla were part of why he applied for HRA.",
+        "He tells you more over Thanksgiving. You feel warm about it."
+      ],
+      photo: { src: null, alt: "McDonald's run", caption: "#TheBestCommunity #JRSonTop" },
+      options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
+      receipts: [{ label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with Tyree, Lillian and Rose.", source: "Matt's records" }]
+    }
+  ],
+  whyReturn: "Last year, Spivey 215–222 was home to eight scholar-athletes and a future international banker, robotics engineer, and rock band manager. This year, Spivey 101–109 is home to six scholar-athletes, two future Sigma Chis, a future software engineer and school principal, and a few students still figuring things out. For the next few years, Florida Southern is home for all of them. They shape this school, for better or worse, and it shapes them. Getting to play a small part in that exchange is what I'd come back for, and I'd like to carry it into a new space, with students further along, so I've seen the full range before I graduate. I've been lucky with the team and CDs around me, and that is a big part of why a good year feels possible.",
+  stillNotSolved: "Trying to be there for everyone, to watch out for others and care for them, means being unable to be there for someone else. That comes with pros and cons.",
+  epilogue: [
+    "Over the past few weeks, applicants have told me how excited they are to interview and to move on to the next stage.",
+    "Being an RA shaped my experience as a student here, and being able to set others on that path was surreal."
+  ],
+  referral: {
+    headline: "Seeing that I had a role to play in getting people to apply was satisfying.",
+    jo: "Congrats to @Matt for the most RA Application referrals!",
+    note: "Recognition from Jo, posted on Discord."
+  }
+};
+if (typeof module !== "undefined") module.exports = STORY;

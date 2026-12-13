@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="One More Season: an interactive reapplication.">
+<meta property="og:title" content="One More Season">
+<meta property="og:description" content="An interactive reapplication.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230b0f1a%27/%3E%3Cpath d=%27M4 4h8v2H6v1h6v5H4v-2h6v-1H4z%27 fill=%27%234cc9f0%27/%3E%3C/svg%3E">
+<title>One More Season</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header id="topbar" hidden>
+  <div class="brand">ONE MORE SEASON</div>
+  <div class="top-actions">
+    <button id="btnReceipts" class="ghost">Receipts <span id="receiptCount">0</span></button>
+    
+  </div>
+</header>
+<main id="main" tabindex="-1" aria-live="polite"><noscript><p style="padding:2rem">This page needs JavaScript to run. Please turn it on, or open it in another browser.</p></noscript></main>
+<aside id="drawer" aria-label="Receipts" hidden>
+  <div class="drawer-head"><h2>Receipts</h2><button id="closeDrawer" class="ghost" aria-label="Close receipts">Close</button></div>
+  <p class="muted">The real numbers behind the story.</p>
+  <ul id="receiptList"></ul>
+  <h3>Display</h3>
+  <div class="settings-row"><span>Larger text</span><button id="dSize">Off</button></div>
+  <div class="settings-row"><span>Reduce motion</span><button id="dMotion">Off</button></div>
+</aside>
+<script src="story.js"></script>
+<script src="answers.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
