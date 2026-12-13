@@ -92,7 +92,7 @@ const STORY = {
     {
       id: "leap", phase: 1, kind: "choice", title: "Camp LEAP", date: "Oct 16–18", answers: [4],
       text: ["Camp LEAP. FSC is hosting a student leadership conference with 175+ attendees.", "You're assigned to host Friday's Opening Ceremony. Everything else is up to you."],
-      photo: { src: null, alt: "Camp LEAP", caption: "" },
+      photo: { src: "assets/photos/LEAP.jpg", alt: "Four RAs in Camp LEAP shirts next to a cardboard campsite display", caption: "Camp LEAP, Opening Ceremony day." },
       options: [
         { id: "mc", label: "Host the ceremony and head out", hours: 2, fx: { community: 4 }, tag: "task", result: "The ceremony goes well and you get your evening back." },
         { id: "qa", label: "Host, then answer questions around the conference", hours: 4, fx: { community: 8, trust: 3 }, tag: "people", result: "You spend the weekend pointing people where they need to go." },
@@ -115,7 +115,7 @@ const STORY = {
     {
       id: "martins", phase: 2, kind: "beat", title: "Tea and Social", date: "Nov 30", answers: [4],
       text: ["You and three fellow RAs go to a tea and social with President Jeremy P. Martin and Tia Martin.", "You talk ResLife and campus with the other student leaders there.", "A shuttle to the Walk to End Alzheimer's comes up in the conversation. It ends up running, with roughly a shuttle-full of students, athletes and two Mocettes."],
-      photo: { src: null, alt: "Tea and social", caption: "" },
+      photo: { src: "assets/photos/AtTheMartins.jpg", alt: "RAs and student leaders gathered in a living room at the tea and social", caption: "Tea and social, Nov 30." },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
       receipts: [{ label: "Tea and social", detail: "Nov 30: met with President Martin, Tia Martin and student leaders about ResLife and campus. A student shuttle to the Walk to End Alzheimer's was discussed there and later ran, carrying roughly a shuttle-full of students, athletes and two Mocettes.", source: "Matt's records" }]
     },
@@ -127,7 +127,7 @@ const STORY = {
         "Somewhere in there, Tyree says you and Priscilla were part of why he applied for HRA.",
         "He tells you more over Thanksgiving. You feel warm about it."
       ],
-      photo: { src: null, alt: "McDonald's run", caption: "#TheBestCommunity #JRSonTop" },
+      photo: { src: "assets/photos/McDonaldsRun.jpg", alt: "Four friends crammed in a car making faces at the camera", caption: "#TheBestCommunity #JRSonTop" },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
       receipts: [{ label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with Tyree, Lillian and Rose.", source: "Matt's records" }]
     }
