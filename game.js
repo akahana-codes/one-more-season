@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const main = $("main");
   let state = null;
+  let shown = {};   // last bar widths on screen, so bars glide from old to new
   let settings = { size: "normal", motion: "auto", theme: "auto" };
 
   /* ---------- settings (localStorage is optional) ---------- */
@@ -31,12 +32,15 @@
     default: '<circle cx="12" cy="12" r="8"/>'
   };
   function icon(name) { return `<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[name] || ICON.default}</svg>`; }
+  const lvl = (v) => (v <= 35 ? "low" : v <= 50 ? "mid" : "ok");   // stat health for color and the Low tag
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function show(html, cls) {
     main.className = cls || "";
     main.innerHTML = html;
     window.scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    const bars = main.querySelectorAll(".bar>i[data-to]");
+    if (bars.length) requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach((el) => { const from = parseFloat(el.style.width) || 0, to = +el.dataset.to, d = Math.round(to - from); el.style.width = to + "%"; shown[el.dataset.k] = to; const row = el.parentElement.previousElementSibling; if (d && row && row.classList.contains("row") && !row.querySelector(".delta")) { const s = document.createElement("span"); s.className = "delta " + (d > 0 ? "up" : "down"); s.textContent = (d > 0 ? "+" : "") + d; s.setAttribute("aria-hidden", "true"); row.firstElementChild.appendChild(s); } })));
     const sr = $("sr"), hd = main.querySelector("h1, h2");
     if (sr && hd) { sr.textContent = ""; setTimeout(() => { sr.textContent = hd.textContent; }, 50); }  // announce the new screen by its heading only
   }
@@ -44,7 +48,7 @@
 
   /* ---------- screens ---------- */
   function title() {
-    state = null; $("topbar").hidden = true; closeDrawer();
+    state = null; shown = {}; $("topbar").hidden = true; closeDrawer();
     show(`<section class="title-screen">
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
@@ -73,8 +77,8 @@
   }
 
   function statBars(st) {
-    return Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${icon(k)} ${S.statNames[k]}</span><span>${st[k]}</span></div>
-      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${st[k]}" aria-valuemin="0" aria-valuemax="100"><i style="width:${st[k]}%"></i></div></div>`).join("");
+    return Object.keys(S.statNames).map((k) => `<div class="stat" data-level="${lvl(st[k])}"><div class="row"><span>${icon(k)} ${S.statNames[k]}${lvl(st[k]) === "low" ? ' <b class="lowtag">Low</b>' : ""}</span><span>${st[k]}</span></div>
+      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${st[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${st[k]}" style="width:${shown[k] != null ? shown[k] : st[k]}%"></i></div></div>`).join("");
   }
 
   function tutorial() {
@@ -85,7 +89,7 @@
   }
 
   function intro() {
-    state = E.newState(S);
+    state = E.newState(S); shown = {};
     $("topbar").hidden = false; updateReceiptCount();
     show(`<section><h2>August stat line</h2>
       <div class="card prose">${S.intro.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
@@ -98,15 +102,15 @@
 
   function phaseBanner() {
     const sc = E.currentScene(state, S), ph = S.phases[sc.phase];
-    show(`<section class="phase-banner"><p class="muted">Phase ${sc.phase + 1} of ${S.phases.length}</p><h2>${esc(ph.name)}</h2><p>${esc(ph.sub)}</p><p class="hours">Hours: ${state.hours}</p>
+    show(`<section class="phase-banner"><p class="muted">Phase ${sc.phase + 1} of ${S.phases.length}</p><h2>${esc(ph.name)}</h2><p>${esc(ph.sub)}</p><p class="hours">Hours: ${state.hours}</p>${state.budgetNote ? `<p class="muted">${esc(state.budgetNote)}</p>` : ""}
       <button class="primary" id="go">Go</button></section>`);
     bind("go", scene);
   }
 
   function hud() {
     const eff = E.statusEffects(state);
-    return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat"><div class="row"><span>${icon(k)} ${S.statNames[k]}</span><span>${state.stats[k]}</span></div>
-      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${state.stats[k]}" aria-valuemin="0" aria-valuemax="100"><i style="width:${state.stats[k]}%"></i></div></div>`).join("")}
+    return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat" data-level="${lvl(state.stats[k])}"><div class="row"><span>${icon(k)} ${S.statNames[k]}${lvl(state.stats[k]) === "low" ? ' <b class="lowtag">Low</b>' : ""}</span><span>${state.stats[k]}</span></div>
+      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${state.stats[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${state.stats[k]}" style="width:${shown[k] != null ? shown[k] : state.stats[k]}%"></i></div></div>`).join("")}
       <div class="hours" aria-label="Hours left">Hours ${state.hours}</div></div>
       <div class="chips">${eff.map((e) => `<span class="chip ${e.kind}" title="${esc(e.text)}">${esc(e.name)}</span>`).join("")}</div></div>`;
   }
@@ -125,7 +129,7 @@
         ${S.promptTagsOff ? "" : promptChips(sc)}
         <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
         ${photoHtml(sc.photo)}${clipHtml(sc.clip)}
-        <div class="options">${sc.options.map((o, i) => `<button data-i="${i}">${esc(o.label)}${o.hours ? `<span class="opt-meta">Costs ${o.hours} Hour${o.hours > 1 ? "s" : ""}</span>` : ""}</button>`).join("")}</div></section>
+        <div class="options">${sc.options.map((o, i) => { const inf = E.optionInfo(state, sc, o); const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}` : ""); return `<button data-i="${i}"${inf.locked ? ' disabled aria-disabled="true"' : ""}>${esc(o.label)}${meta ? `<span class="opt-meta">${esc(meta)}</span>` : ""}</button>`; }).join("")}</div></section>
       ${sc.kind === "choice" ? `<div class="skipbar"><button class="ghost" id="skip">What did Matt do? (skip to next phase)</button></div>` : ""}`, sc.quiet ? "quiet-scene" : "");
     main.querySelectorAll(".options button").forEach((b) => b.addEventListener("click", () => choose(sc, sc.options[+b.dataset.i])));
     bind("skip", skip);
@@ -137,6 +141,7 @@
     const eff = E.statusEffects(state);
     show(`${hud()}
       <section class="card"><h2>${esc(sc.title)}</h2>
+        ${res.because && res.because.length ? `<div class="because"><b>What changed it:</b><ul>${res.because.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>` : ""}
         ${S.why && S.why[sc.id + "." + opt.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + opt.id])}</p>` : ""}
         ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p><p class="notes">${esc(res.notes.join(" · "))}</p></div>` : `<p class="notes">${esc(res.notes.join(" · "))}</p>`}
         ${sc.epiphany ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b><br>${esc(sc.epiphany.text)}</div>` : ""}
@@ -184,13 +189,24 @@
       <div class="card"><h3>Why I would come back</h3><p>${esc(S.whyReturn)}</p></div>
       <div class="card prose">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</div>
       <div class="stack"><button id="again" class="primary">Play again</button><button id="lin">Read it straight</button>${answersAvailable() ? '<button id="ans">The five answers</button>' : ""}</div></section>`);
+    revealOnScroll();
     bind("again", title); bind("lin", () => linear()); bind("ans", answersScreen);
+  }
+
+  function revealOnScroll() {
+    const calm = settings.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm || !("IntersectionObserver" in window)) return;   // content stays visible when we cannot animate
+    const cards = Array.from(main.querySelectorAll(".card")).slice(2);
+    cards.forEach((c) => c.classList.add("rv"));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const at = cards.indexOf(e.target); cards.slice(0, at + 1).forEach((c) => { c.classList.add("in"); io.unobserve(c); }); } }), { rootMargin: "0px 0px -8% 0px" });
+    cards.forEach((c) => io.observe(c));
+    setTimeout(() => cards.forEach((c) => c.classList.add("in")), 4000);   // safety net
   }
 
   /* ---------- linear read-through, no choices, same content ---------- */
   function linear(anchor) {
     $("topbar").hidden = true;
-    const phases = S.phases.map((ph, pi) => `<h2 class="phase-banner">${esc(ph.name)}</h2>${S.scenes.filter((s) => s.phase === pi).map((sc) => {
+    const phases = S.phases.map((ph, pi) => `<h2 class="phase-banner">${esc(ph.name)}</h2>${S.scenes.filter((s) => s.phase === pi && !s.showIf).map((sc) => {
       const o = E.canonOption(sc);
       return `<article class="card" id="scene-${sc.id}"><div class="scene-head"><h3>${esc(sc.title)}</h3><span class="date">${esc(sc.date)}</span></div>${promptChips(sc)}
         <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}${(o.canonResult || o.result) ? `<p><b>What Matt did:</b> ${esc(o.canonResult || o.result)}</p>` : ""}${S.why && S.why[sc.id + "." + o.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + o.id])}</p>` : ""}</div>

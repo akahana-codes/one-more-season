@@ -38,6 +38,18 @@ const STORY = {
     "point.greek": "Matching a resident with something they care about builds Community.",
     "point.esports": "Matching a resident with something they care about builds Community.",
     "point.ra": "Honest advice about the job builds Community and a little more Trust with the person you are talking to.",
+    "drill.match": "Leaving the drill to others frees your evening and your Capacity, but Community slips because you weren't around the people it affects.",
+    "drill.quiet": "Being present at a low profile buys a little Trust. It costs 2 Hours and some Capacity for modest return.",
+    "drill.help": "Showing up and helping run it builds Trust and Community. It costs 2 Hours and Capacity. Driven gives some Capacity back: you had a clear job.",
+    "dec1.skip": "Skipping avoids the scramble, but an empty seat costs Trust even when you've warned people.",
+    "dec1.stay": "Waiting for a natural break is a gesture the team notices, so Trust rises. Warming up in a rush costs Capacity.",
+    "dec1.leave": "Telling people ahead of time protects most of your Trust. Leaving abruptly costs a little anyway, and some Capacity.",
+    "dec8.warm": "Being ready helps you and the match. Community drops because you weren't at the event.",
+    "dec8.stay": "Staying until the last reasonable moment builds Community. Leaving in time still lets you be ready.",
+    "dec8.all": "Staying the whole time gives Community the most, but arriving late and rattled costs Trust and Capacity.",
+    "midterm.oneoff": "Treating it as a one-off keeps your Hours free but not your Capacity: staying tired costs more.",
+    "midterm.attack": "A plan costs 2 Hours now and gives Capacity back, because a clear plan is less tiring than a vague worry.",
+    "midterm.drop": "Dropping something buys Capacity, but the people who relied on you notice. Community falls.",
     "leap.mc": "Hosting well helps Community a little. You keep your evening, so Capacity is untouched.",
     "leap.qa": "Answering questions all weekend helps many people, so Community climbs. It costs 4 Hours.",
     "leap.all": "Taking every job, visible or not, builds the most Community. It also costs the most: 6 Hours and a big Capacity hit.",
@@ -47,7 +59,7 @@ const STORY = {
   },
   tutorial: [
     { h: "Hours", t: "Every choice costs Hours. Each phase gives you a budget. If you spend more than you have, you pay in Capacity." },
-    { h: "Three numbers", t: "Staff Trust, Community Health and Capacity run from 0 to 100. Doing well on one often costs another. That is the point." },
+    { h: "Three numbers that matter", t: "Staff Trust, Community Health and Capacity run from 0 to 100. They change what you can do. Low Capacity shrinks your next phase's Hours, halves what you gain and locks the heaviest choices. High Trust makes system work cheaper. Early shortcuts can come back later." },
     { h: "Traits and epiphanies", t: "Some choices give a trait, which nudges a stat when it fits the moment. Some scenes end with an epiphany, a lesson you can carry forward." },
     { h: "Receipts and no score", t: "Real numbers and records unlock as you go. Open the Receipts drawer any time. There is no grade and no wrong answer. At the end you can compare your season with Matt's." }
   ],
@@ -65,15 +77,15 @@ const STORY = {
     },
     {
       id: "calendar", phase: 0, kind: "choice", title: "The On-Call Calendar", date: "August", answers: [3],
-      text: ["18 RAs, August through December, 134 shifts.", "As HRA you're the one making sure every night is covered and nobody gets stuck with back-to-back duty."],
+      text: ["Every RA on staff, August through December, 134 shifts.", "As HRA you're the one making sure every night is covered and nobody gets stuck with back-to-back duty."],
       options: [
         { id: "backwards", label: "Start from the goal: no gaps, spacing rules first", hours: 3, fx: { trust: 3, capacity: -8 }, tag: "system", trait: { id: "driven", stat: "capacity", amt: 5, note: "Driven" }, canon: true, result: "You set the spacing rules first and then fill in names." },
-        { id: "fast", label: "Fill it in quickly and fix problems later", hours: 1, fx: { trust: -4 }, tag: "task", result: "It's done fast. The spacing fixes pile up afterward." },
-        { id: "twice", label: "Build it twice to check it", hours: 4, fx: { trust: 5, capacity: -6 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, result: "Two versions, one keeper. It's solid and it took a while." }
+        { id: "fast", sets: "rushedCalendar", label: "Fill it in quickly and fix problems later", hours: 1, fx: { trust: -4 }, tag: "task", result: "It's done fast. The spacing fixes pile up afterward." },
+        { id: "twice", needs: { capacity: 40 }, label: "Build it twice to check it", hours: 4, fx: { trust: 5, capacity: -6 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, result: "Two versions, one keeper. It's solid and it took a while." }
       ],
       reveal: { then: "What Matt did: built the calendar for the whole team and kept revising it.", now: "The log shows 8+ spacing fixes this cycle and no unfilled days." },
       receipts: [
-        { label: "On-call calendar", detail: "18 RAs, 134 shifts, August through December. No unfilled days found in the logged calendar.", source: "On-call calendar" },
+        { label: "On-call calendar", detail: "The full RA staff, 134 shifts, August through December. No unfilled days found in the logged calendar.", source: "On-call calendar" },
         { label: "Spacing fixes", detail: "8+ scheduling and spacing fixes logged this cycle.", source: "On-call calendar" }
       ]
     },
@@ -81,25 +93,25 @@ const STORY = {
       id: "swap", phase: 1, kind: "choice", title: "A Swap Request", date: "Sept 9", answers: [3],
       text: ["An RA needs Thursday, Sept 24 covered, and the request comes to you by text.", "You could set it up in a minute."],
       options: [
-        { id: "quick", label: "Set up the swap and move on", hours: 1, fx: { trust: 2 }, tag: "task", result: "Done fast. Nobody checked what the new dates do to the calendar." },
-        { id: "check", label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix." }
+        { id: "quick", if: [{ flag: "rushedCalendar", fx: { trust: -3 }, note: "The rushed calendar is why this swap gets messy: Staff Trust -3" }], label: "Set up the swap and move on", hours: 1, fx: { trust: 2 }, tag: "task", result: "Done fast. Nobody checked what the new dates do to the calendar." },
+        { id: "check", if: [{ flag: "rushedCalendar", hours: 1, note: "More to untangle after the rushed calendar: 1 Hour more" }], label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix." }
       ],
       epiphany: { name: "Catch the Side Effect", text: "A swap isn't done until you've checked what else it changes." },
       receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged.", source: "Matt's records" }]
     },
     {
       id: "ashley", phase: 1, kind: "beat", title: "Backing Up the Words", date: "Sept 20", answers: [1, 3],
-      text: ["Sept 20. Ashley wins RA of the Month for August.", "You had advocated for her nomination."],
+      text: ["Sept 20. Ashley wins RA of the Month for August.", "You had advocated for her nomination. The team celebrated her."],
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 5 }, tag: "people", canon: true, result: "" }],
       receipts: [{ label: "RA of the Month, August 2026", detail: "Ashley (JR-S) won, the first named mentee outcome from Matt's nomination advocacy.", source: "RA of the Month results" }]
     },
     {
       id: "show", phase: 1, kind: "choice", title: "Which Night Do You Show Up For?", date: "Fall", answers: [3],
-      text: ["It's a Tuesday and three things want the same evening.", "You're on call, IFC needs you, and an RA on your team is hosting a sorority event."],
+      text: ["One evening this fall, three things want the same night.", "You're on call, IFC needs you, and an RA on your team is hosting a sorority event."],
       options: [
-        { id: "both", label: "Go to the event and keep the on-call phone on you", hours: 2, fx: { trust: 5, community: 3, capacity: -9 }, tag: "people", trait: { id: "encouraged", stat: "trust", amt: 4, note: "Encouraged" }, canon: true, result: "You're there and reachable. You tell people to get creative with how they handle problems, and to think about applying for HRA." },
-        { id: "ifc", label: "Do IFC first and text your support", hours: 1, fx: { trust: 2 }, tag: "task", result: "IFC gets done. You miss the event." },
-        { id: "rest", label: "Stay in", hours: 0, fx: { capacity: 10, trust: -3 }, tag: "task", result: "You get some rest. People notice who came." }
+        { id: "both", needs: { capacity: 30 }, label: "Go to the event and keep the on-call phone on you", hours: 2, fx: { trust: 5, community: 3, capacity: -9 }, tag: "people", trait: { id: "encouraged", stat: "trust", amt: 4, note: "Encouraged" }, canon: true, result: "You're there and reachable. You tell people to get creative with how they handle problems, and to think about applying for HRA." },
+        { id: "ifc", sets: "missedEvent", label: "Do IFC first and text your support", hours: 1, fx: { trust: 2 }, tag: "task", result: "IFC gets done. You miss the event." },
+        { id: "rest", sets: "missedEvent", label: "Stay in", hours: 0, fx: { capacity: 10, trust: -3 }, tag: "task", result: "You get some rest. People notice who came." }
       ],
       reveal: { then: "What Matt did: went to RA events and involvements, including while on call or with IFC also pulling at him.", now: "On Nov 27, an on-call day over Thanksgiving, he stayed on campus and checked in on the team, then spent the late night talking with the RAs who stayed." },
       receipts: [
@@ -112,10 +124,10 @@ const STORY = {
       id: "point", phase: 1, kind: "choice", title: "Point Them Somewhere", date: "Fall", answers: [1],
       text: ["A resident mentions something they're curious about.", "Residents know you by now, and you spend time in a few different worlds, so you can usually tell which one fits. Where do you send them?"],
       options: [
-        { id: "sga", label: "Student Government", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", trait: { id: "encouraged", stat: "community", amt: 2, note: "Encouraged" }, canon: true, canonResult: "You ask what they like first, then point them to whichever fits.", result: "They come to a meeting." },
-        { id: "greek", label: "Greek life", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They go to an info night." },
-        { id: "esports", label: "Esports", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They check out the team." },
-        { id: "ra", label: "Becoming an RA", hours: 1, fx: { community: 6, trust: 3 }, tag: "people", result: "You tell them what the job is really like and let them think about it." }
+        { id: "sga", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Student Government", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", trait: { id: "encouraged", stat: "community", amt: 2, note: "Encouraged" }, canon: true, canonResult: "You ask what they like first, then point them to whichever fits.", result: "They come to a meeting." },
+        { id: "greek", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Greek life", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They go to an info night." },
+        { id: "esports", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Esports", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They check out the team." },
+        { id: "ra", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Becoming an RA", hours: 1, fx: { community: 6, trust: 3 }, tag: "people", result: "You tell them what the job is really like and let them think about it." }
       ],
       epiphany: { name: "Matchmaker", text: "Being involved in a lot of places helps you see which one fits which person." },
       receipts: []
@@ -127,9 +139,20 @@ const STORY = {
       options: [
         { id: "mc", label: "Host the ceremony and head out", hours: 2, fx: { community: 4 }, tag: "task", result: "The ceremony goes well and you get your evening back." },
         { id: "qa", label: "Host, then answer questions around the conference", hours: 4, fx: { community: 8, trust: 3 }, tag: "people", result: "You spend the weekend pointing people where they need to go." },
-        { id: "all", label: "Host, answer questions, and help with set-up and take-down", hours: 6, fx: { community: 10, trust: 3, capacity: -14 }, tag: "people", canon: true, result: "You take whatever jobs come up, big or small, including the setup and cleanup." }
+        { id: "all", needs: { capacity: 40 }, label: "Host, answer questions, and help with set-up and take-down", hours: 6, fx: { community: 10, trust: 3, capacity: -14 }, tag: "people", canon: true, result: "You take whatever jobs come up, big or small, including the setup and cleanup." }
       ],
       receipts: [{ label: "Camp LEAP", detail: "Opening Ceremony host (Fri Oct 16, 175+ attendees), answered questions, and helped with set-up and take-down through the weekend.", source: "Matt's records" }]
+    },
+    {
+      id: "midterm", phase: 1, kind: "choice", title: "The Midterm", date: "Late Oct", answers: [2], showIf: { stat: "capacity", max: 42 },
+      text: ["You've been running on fumes, and it shows somewhere other than the hall.", "Your Macroeconomic Theory midterm comes back. It's the worst grade in the class."],
+      options: [
+        { id: "oneoff", label: "Call it a one-off and keep going", hours: 0, fx: { capacity: -4 }, tag: "task", result: "You tell yourself it's one exam. The same pace carries on, and the tiredness with it." },
+        { id: "attack", label: "Make a real recovery plan", hours: 2, fx: { capacity: 3 }, tag: "system", canon: true, result: "You stop treating it as a one-off. You set a study cadence for the rest of the semester and go on the attack." },
+        { id: "drop", label: "Drop something to make room", hours: 1, fx: { community: -4, capacity: 4 }, tag: "task", result: "You step back from some of what you were doing. You get the time. A few people notice you're not around." }
+      ],
+      epiphany: { name: "Go on the Attack", text: "A bad result is information. The answer is a plan, not a bigger sigh." },
+      receipts: [{ label: "Macro midterm", detail: "Midterm came back as the worst grade in the class. Decided to build a recovery plan for the rest of the semester instead of treating it as a one-off.", source: "Matt's records" }]
     },
     {
       id: "systems", phase: 2, kind: "choice", title: "Mine to Carry", date: "November", answers: [2],
@@ -144,11 +167,41 @@ const STORY = {
       receipts: [{ label: "Shared load", detail: "Moved from carrying every expectation alone to handing off and checking in, with the on-call calendar, trackers and logs as the structure.", source: "Matt's records" }]
     },
     {
+      id: "drill", phase: 2, kind: "choice", title: "Drill Night", date: "Nov 17", answers: [3],
+      text: ["Fire drill night, 7 to 9 PM. Priscilla made the first one back on Oct 13. This one is yours to be at.", "It's also the night of your NECC playoff opener, and it's a Tuesday, so the RA team meeting slot is in the way too."],
+      options: [
+        { id: "match", label: "Trust the team with the drill and go to the match", hours: 1, fx: { community: -2, capacity: 2 }, tag: "task", result: "You get to the match on time. The drill goes on without you, and you hear about it afterward." },
+        { id: "quiet", label: "Be there, but stay in the background", hours: 2, fx: { trust: 1, capacity: -2 }, tag: "system", result: "You're present and mostly out of the way. It's fine, and it's not much more than that." },
+        { id: "help", label: "Be there, help run it, and float around Spivey", hours: 2, fx: { trust: 3, community: 2, capacity: -4 }, tag: "system", trait: { id: "driven", stat: "capacity", amt: 2, note: "Driven" }, canon: true, result: "You help facilitate, float around Spivey, and help write a few incident reports along the way." }
+      ],
+      receipts: [{ label: "Fire drills", detail: "Two drills this fall, about 7 to 9 PM each. Priscilla made the first on Oct 13. Matt made the second on Nov 17, helped facilitate, floated around Spivey and helped write a few incident reports.", source: "Matt's records" }]
+    },
+    {
       id: "martins", phase: 2, kind: "beat", title: "Tea and Social", date: "Nov 30", answers: [4],
       text: ["You and three fellow RAs go to a tea and social with President Jeremy P. Martin and Tia Martin.", "You talk ResLife and campus with the other student leaders there.", "A shuttle to the Walk to End Alzheimer's comes up in the conversation. It ends up running, with roughly a shuttle-full of students, athletes and two Mocettes."],
       photo: { src: "assets/photos/AtTheMartins.jpg", alt: "RAs and student leaders gathered in a living room at the tea and social", caption: "Tea and social, Nov 30." },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
       receipts: [{ label: "Tea and social", detail: "Nov 30: met with President Martin, Tia Martin and student leaders about ResLife and campus. A student shuttle to the Walk to End Alzheimer's was discussed there and later ran, carrying roughly a shuttle-full of students, athletes and two Mocettes.", source: "Matt's records" }]
+    },
+    {
+      id: "dec1", phase: 2, kind: "choice", title: "Round 2", date: "Dec 1", answers: [2],
+      text: ["It's the Tuesday of dead week. Your NECC Round 2 match is at 8 PM, and the RA team meeting runs 7 to 9.", "You've told your CD ahead of time that you'll have to leave."],
+      options: [
+        { id: "skip", label: "Skip the meeting", hours: 0, fx: { trust: -4 }, tag: "task", result: "You warm up on time. The team notices the empty seat." },
+        { id: "stay", label: "Stay until a natural break, then go", hours: 1, fx: { trust: 3, capacity: -3 }, tag: "people", result: "You wait for a good stopping point and leave a little later than you'd like. You warm up in a rush." },
+        { id: "leave", label: "Leave when it's time", hours: 1, fx: { trust: -1, capacity: -3 }, tag: "task", canon: true, result: "You'd told them ahead of time. You still left abruptly, and it stayed with you afterward." }
+      ],
+      epiphany: { name: "Say It Ahead, Then Leave Well", text: "Telling people ahead of time is the part that works. How you leave is the part that's still yours to get right." }
+    },
+    {
+      id: "dec8", phase: 2, kind: "choice", title: "The Finals", date: "Dec 8", answers: [3],
+      text: ["The NECC finals against Full Sail Armada are at 8 PM. Your community event is the same evening.", "Most of the time, a conflict like this wasn't a real problem, because you'd talked it through with your CD on the schedule ahead of time."],
+      options: [
+        { id: "warm", label: "Skip the event and head straight to warm up", hours: 1, fx: { community: -3, capacity: 2 }, tag: "task", result: "You're ready and focused. The community event goes on without you." },
+        { id: "stay", label: "Stay at the event until 30 minutes before the game", hours: 1, fx: { community: 4, capacity: -2 }, tag: "people", canon: true, result: "You're at the event until about 30 minutes before the match, then go. FSC finishes second." },
+        { id: "all", label: "Stay for the whole event and join late", hours: 1, fx: { community: 5, trust: -2, capacity: -4 }, tag: "people", result: "You stay until the end and arrive with no time to spare. The team feels it." }
+      ],
+      receipts: [{ label: "Tuesday conflicts", detail: "RA team meetings and NECC matches shared Tuesday evenings. Conflicts were handled by communicating ahead of time with the CD. Dec 1: left the meeting for the Round 2 match despite telling them in advance. Dec 8: stayed at the community event until 30 minutes before the finals.", source: "Matt's records" }]
     },
     {
       id: "memory", phase: 2, kind: "beat", quiet: true, title: "The Part That Stuck", date: "Oct 23", answers: [5],
