@@ -22,7 +22,7 @@
   </div>
 </header>
 <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
-<main id="main" tabindex="-1"><noscript><p style="padding:2rem">This page needs JavaScript to run. Please turn it on, or open it in another browser.</p></noscript></main>
+<main id="main" tabindex="-1"><noscript><p style="padding:2rem">This page needs JavaScript to run. Please turn it on, or open it in another browser. You can still read the <a href="answers.html">five answers</a>.</p></noscript></main>
 <aside id="drawer" aria-label="Receipts" hidden>
   <div class="drawer-head"><h2>Receipts</h2><button id="closeDrawer" class="ghost" aria-label="Close receipts">Close</button></div>
   <p class="muted">The real numbers behind the story.</p>
@@ -31,6 +31,14 @@
   <div class="settings-row"><span>Larger text</span><button id="dSize">Off</button></div>
   <div class="settings-row"><span>Reduce motion</span><button id="dMotion">Off</button></div>
 </aside>
+<script>
+/* if the game cannot start, still point the reader to the plain-text answers */
+(function () {
+  function fb() { var m = document.getElementById("main"); if (m && !m.querySelector("section")) { m.innerHTML = '<section style="padding:2rem 1rem"><h2>Something did not load</h2><p>You can still read the <a href="answers.html">five answers</a>.</p></section>'; } }
+  window.addEventListener("error", function () { setTimeout(fb, 60); });
+  window.addEventListener("load", function () { setTimeout(fb, 900); });
+})();
+</script>
 <script src="story.js"></script>
 <script src="answers.js"></script>
 <script src="engine.js"></script>

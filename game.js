@@ -4,7 +4,7 @@
   const main = $("main");
   let state = null;
   let shown = {};   // last bar widths on screen, so bars glide from old to new
-  let settings = { size: "normal", motion: "auto", theme: "auto" };
+  let settings = { size: "normal", motion: "auto", theme: "auto", tutorialSeen: false };
 
   /* ---------- settings (localStorage is optional) ---------- */
   function loadSettings() { try { const v = JSON.parse(localStorage.getItem("hra-settings")); if (v) settings = Object.assign(settings, v); } catch (e) {} applySettings(); }
@@ -53,6 +53,7 @@
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
       <p class="muted">${esc(S.subtitle)}</p>
+      <p class="muted small">About 5 to 10 minutes. No wrong answers.</p>
       <div class="menu stack">
         <button class="primary" id="begin">Begin</button>
         <button id="linear">Read it straight</button>
@@ -63,17 +64,8 @@
     bind("begin", loading); bind("linear", () => linear()); bind("answers", answersScreen); bind("settings", () => settingsScreen(title)); bind("credits", credits);
   }
 
-  function loading() {
-    show(`<section class="loader"><h2>Loading season&hellip;</h2><div class="bar" role="progressbar" aria-label="Loading"><i id="lbar"></i></div><p class="muted" id="ltip">Calibrating Hours</p></section>`);
-    const tips = ["Calibrating Hours", "Syncing the on-call calendar", "Checking the group chat", "Counting McChickens"];
-    const fast = settings.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let p = 0;
-    const t = setInterval(() => {
-      p += fast ? 50 : 14 + Math.random() * 10;
-      $("lbar").style.width = Math.min(100, p) + "%";
-      $("ltip").textContent = tips[Math.min(tips.length - 1, Math.floor(p / 26))];
-      if (p >= 100) { clearInterval(t); setTimeout(tutorial, fast ? 0 : 250); }
-    }, fast ? 20 : 260);
+  function loading() {   // no fake progress screen: first visit gets the short tutorial, later visits go straight in
+    if (settings.tutorialSeen) intro(); else tutorial();
   }
 
   function statBars(st) {
@@ -85,7 +77,7 @@
     show(`<section><h2>How this works</h2>
       ${S.tutorial.map((c) => `<div class="card"><h3>${esc(c.h)}</h3><p>${esc(c.t)}</p></div>`).join("")}
       <div class="stack"><button class="primary" id="tgo">Got it</button><button class="ghost" id="tskip">Skip</button></div></section>`);
-    bind("tgo", intro); bind("tskip", intro);
+    bind("tgo", () => { settings.tutorialSeen = true; saveSettings(); intro(); }); bind("tskip", () => { settings.tutorialSeen = true; saveSettings(); intro(); });
   }
 
   function intro() {
@@ -112,7 +104,7 @@
     return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat" data-level="${lvl(state.stats[k])}"><div class="row"><span>${icon(k)} ${S.statNames[k]}${lvl(state.stats[k]) === "low" ? ' <b class="lowtag">Low</b>' : ""}</span><span>${state.stats[k]}</span></div>
       <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${state.stats[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${state.stats[k]}" style="width:${shown[k] != null ? shown[k] : state.stats[k]}%"></i></div></div>`).join("")}
       <div class="hours" aria-label="Hours left">Hours ${state.hours}</div></div>
-      <div class="chips">${eff.map((e) => `<span class="chip ${e.kind}" title="${esc(e.text)}">${esc(e.name)}</span>`).join("")}</div></div>`;
+      <div class="chips">${eff.map((e) => `<span class="chip ${e.kind}" title="${esc(e.text)}">${esc(e.name)}</span>`).join("")}</div></div>${eff.length ? `<p class="status-line">${eff.map((e) => `<b>${esc(e.name)}:</b> ${esc(e.text)}`).join(" ")}</p>` : ""}</div>`;
   }
 
   function promptChips(sc) { return `<div class="chips">${(sc.answers || []).map((n) => `<span class="chip prompt">Answers: ${esc(S.promptNames[n])}</span>`).join("")}</div>`; }
@@ -264,9 +256,10 @@
   function openDrawer() {
     const list = state ? state.receipts : [];
     $("receiptList").innerHTML = list.length ? list.map((r) => `<li><b>${esc(r.label)}</b>${esc(r.detail)}<br><small>Source: ${esc(r.source)}</small></li>`).join("") : `<li class="muted">Nothing unlocked yet. Receipts appear as you play.</li>`;
-    syncDisplayButtons(); $("drawer").hidden = false; $("closeDrawer").focus();
+    lastFocus = document.activeElement; syncDisplayButtons(); $("drawer").hidden = false; $("closeDrawer").focus();
   }
-  function closeDrawer() { $("drawer").hidden = true; }
+  let lastFocus = null;
+  function closeDrawer() { const was = !$("drawer").hidden; $("drawer").hidden = true; if (was && lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} lastFocus = null; } }
   $("btnReceipts").addEventListener("click", () => ($("drawer").hidden ? openDrawer() : closeDrawer()));
   $("closeDrawer").addEventListener("click", closeDrawer);
   function syncDisplayButtons() { $("dSize").textContent = settings.size === "large" ? "On" : "Off"; $("dMotion").textContent = settings.motion === "reduce" ? "On" : "Off"; }

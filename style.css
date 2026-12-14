@@ -175,3 +175,5 @@ main:focus,main:focus-visible{outline:none}
 /* stronger scroll reveal */
 .rv{opacity:0;transform:translateY(40px) scale(.97)}
 .rv.in{opacity:1;transform:none;transition:opacity .9s var(--ease-out),transform .9s var(--ease-out)}
+.status-line{font-size:.8rem;color:var(--text-soft);margin:.3rem 0 0}
+.status-line b{color:var(--bad)}

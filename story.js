@@ -11,9 +11,9 @@ const STORY = {
     { id: "nightowl", label: "Night Owl", blurb: "Deepest work late at night or very early." }
   ],
   phases: [
-    { id: "aug", name: "August", sub: "Getting set up", hours: 6 },
-    { id: "fall", name: "September – October", sub: "Out in the halls", hours: 12 },
-    { id: "late", name: "November – December", sub: "The home stretch", hours: 8 }
+    { id: "aug", name: "August", sub: "Getting set up", hours: 4 },
+    { id: "fall", name: "September – October", sub: "Out in the halls", hours: 11 },
+    { id: "late", name: "November – December", sub: "The home stretch", hours: 7 }
   ],
   intro: [
     "You're Matt Hang, Head RA for Spivey and JR-S.",
@@ -25,7 +25,7 @@ const STORY = {
   why: {
     "moveIn.jr": "Being visible on move-in day builds Community Health. It costs 1 Hour.",
     "moveIn.spivey": "Starting with the residents you know best builds Community Health. It costs 1 Hour.",
-    "moveIn.float": "Moving where the day needs you helps residents (Community) and your team (Trust). Same 1 Hour.",
+    "moveIn.float": "Moving where the day needs you helps residents (Community) and your team (Trust). Same 1 Hour, but a day of running around costs a little Capacity.",
     "calendar.backwards": "Rules first means fewer gaps later, so Trust rises. It costs 3 Hours and some Capacity. Driven gives a small Capacity bonus: working backwards from a goal gives you something to push toward.",
     "calendar.fast": "Fast saves Hours, but the problems land on teammates' nights. Trust drops.",
     "calendar.twice": "Checking twice earns the team's confidence, but 4 Hours and the extra effort cost Capacity. Overthinker adds a little Trust because the checking shows.",
@@ -34,10 +34,10 @@ const STORY = {
     "show.both": "Showing up and staying reachable builds Trust and Community. Doing two things at once costs Capacity. Encouraged adds Trust because the team notices who shows up.",
     "show.ifc": "You keep the IFC commitment and lose the moment. A small Trust gain, nothing for Community.",
     "show.rest": "Rest restores Capacity. People notice an empty seat, so Trust slips.",
-    "point.sga": "Matching a resident with something they care about builds Community. Encouraged adds Trust: positive nudges tend to land.",
-    "point.greek": "Matching a resident with something they care about builds Community.",
-    "point.esports": "Matching a resident with something they care about builds Community.",
-    "point.ra": "Honest advice about the job builds Community and a little more Trust with the person you are talking to.",
+    "point.sga": "A path into campus leadership builds Community and Trust: it shows you take their interest seriously. Encouraged adds Trust: positive nudges tend to land.",
+    "point.greek": "Greek life is a big, social door: the most Community, less Trust because you are handing off, not investing.",
+    "point.esports": "A low-pressure place to belong builds Community and costs you nothing, so Capacity ticks up.",
+    "point.ra": "Telling someone what the job is really like takes 2 Hours and pays in Trust more than Community.",
     "drill.match": "Leaving the drill to others frees your evening and your Capacity, but Community slips because you weren't around the people it affects.",
     "drill.quiet": "Being present at a low profile buys a little Trust. It costs 2 Hours and some Capacity for modest return.",
     "drill.help": "Showing up and helping run it builds Trust and Community. It costs 2 Hours and Capacity. Driven gives some Capacity back: you had a clear job.",
@@ -70,7 +70,7 @@ const STORY = {
       options: [
         { id: "jr", label: "Start in JR", hours: 1, fx: { community: 4 }, tag: "people", result: "You start in JR and stay until things settle." },
         { id: "spivey", label: "Start in Spivey", hours: 1, fx: { community: 4 }, tag: "people", result: "You start with the first-years you know best." },
-        { id: "float", label: "Float wherever you're needed", hours: 1, fx: { community: 4, trust: 3 }, tag: "people", canon: true, result: "You bounce between JR and Spivey all day, helping residents and backing up your team." }
+        { id: "float", label: "Float wherever you're needed", hours: 1, fx: { community: 4, trust: 3, capacity: -1 }, tag: "people", canon: true, result: "You bounce between JR and Spivey all day, helping residents and backing up your team." }
       ],
       epiphany: { name: "Involved", text: "You meet residents often, and they know you. That makes it easier to point them to resources and to pick up material for MocTalks." },
       receipts: [{ label: "Move-in shift", detail: "Worked Aug 22 from 6:00 AM through end of day across JR and Spivey.", source: "Matt's records" }]
@@ -97,7 +97,7 @@ const STORY = {
         { id: "check", if: [{ flag: "rushedCalendar", hours: 1, note: "More to untangle after the rushed calendar: 1 Hour more" }], label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix." }
       ],
       epiphany: { name: "Catch the Side Effect", text: "A swap isn't done until you've checked what else it changes." },
-      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged.", source: "Matt's records" }]
+      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged.", source: "Swap and coverage log" }]
     },
     {
       id: "ashley", phase: 1, kind: "beat", title: "Backing Up the Words", date: "Sept 20", answers: [1, 3],
@@ -124,10 +124,10 @@ const STORY = {
       id: "point", phase: 1, kind: "choice", title: "Point Them Somewhere", date: "Fall", answers: [1],
       text: ["A resident mentions something they're curious about.", "Residents know you by now, and you spend time in a few different worlds, so you can usually tell which one fits. Where do you send them?"],
       options: [
-        { id: "sga", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Student Government", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", trait: { id: "encouraged", stat: "community", amt: 2, note: "Encouraged" }, canon: true, canonResult: "You ask what they like first, then point them to whichever fits.", result: "They come to a meeting." },
-        { id: "greek", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Greek life", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They go to an info night." },
-        { id: "esports", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Esports", hours: 1, fx: { community: 6, trust: 2 }, tag: "people", result: "They check out the team." },
-        { id: "ra", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Becoming an RA", hours: 1, fx: { community: 6, trust: 3 }, tag: "people", result: "You tell them what the job is really like and let them think about it." }
+        { id: "sga", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Student Government", hours: 1, fx: { community: 5, trust: 3 }, tag: "people", trait: { id: "encouraged", stat: "community", amt: 2, note: "Encouraged" }, canon: true, canonResult: "You ask what they like first, then point them to whichever fits.", result: "They come to a meeting." },
+        { id: "greek", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Greek life", hours: 1, fx: { community: 6, trust: 1 }, tag: "people", result: "They go to an info night." },
+        { id: "esports", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Esports", hours: 1, fx: { community: 5, capacity: 2 }, tag: "people", result: "They check out the team." },
+        { id: "ra", if: [{ flag: "missedEvent", fx: { community: -2 }, note: "People remember who was not there: Community Health -2" }], label: "Becoming an RA", hours: 2, fx: { community: 4, trust: 4 }, tag: "people", result: "You tell them what the job is really like and let them think about it." }
       ],
       epiphany: { name: "Matchmaker", text: "Being involved in a lot of places helps you see which one fits which person." },
       receipts: []
@@ -162,7 +162,7 @@ const STORY = {
         { id: "cut", label: "Drop something", hours: 1, fx: { trust: -4, community: -6 }, tag: "task", result: "One area gets less than it should." },
         { id: "share", label: "Hand pieces to the team and check in", hours: 3, fx: { capacity: 6, trust: 3, community: 4 }, tag: "people", trait: { id: "driven", stat: "capacity", amt: 4, note: "Driven" }, canon: true, result: "You hand pieces to the team, set up check-ins, and stop treating every miss as yours." }
       ],
-      reveal: { then: "What Matt did: treated every expectation as his to carry alone, and took every slip personally.", now: "Now: being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
+      reveal: { then: "At first: you carried every expectation alone, and took every slip personally.", now: "Now: being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
       epiphany: { name: "Trust the Team", text: "Being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
       receipts: [{ label: "Shared load", detail: "Moved from carrying every expectation alone to handing off and checking in, with the on-call calendar, trackers and logs as the structure.", source: "Matt's records" }]
     },
@@ -207,13 +207,13 @@ const STORY = {
       id: "memory", phase: 2, kind: "beat", quiet: true, title: "The Part That Stuck", date: "Oct 23", answers: [5],
       text: [
         "Back to October 23.",
-        "Wii Party 3 with Tyree, Lillian and Rose, then a McDonald's run at 12 AM. Everyone ordered their favorite, and you got three McChickens.",
+        "Wii Party 3 with Tyree, Priscilla and Asher, then a McDonald's run at 12 AM. Everyone ordered their favorite, and you got three McChickens.",
         "Somewhere in there, Tyree says you and Priscilla were part of why he applied for HRA.",
         "He tells you more over Thanksgiving. You feel warm about it."
       ],
       photo: { src: "assets/photos/McDonaldsRun.jpg", alt: "Four friends crammed in a car making faces at the camera", caption: "#TheBestCommunity #JRSonTop" },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 3 }, tag: "people", canon: true, result: "" }],
-      receipts: [{ label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with Tyree, Lillian and Rose.", source: "Matt's records" }]
+      receipts: [{ label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with Tyree, Priscilla and Asher.", source: "Matt's records" }]
     }
   ],
   whyReturn: "Last year, Spivey 215–222 was home to eight scholar-athletes and a future international banker, robotics engineer, and rock band manager. This year, Spivey 101–109 is home to six scholar-athletes, two future Sigma Chis, a future software engineer and school principal, and a few students still figuring things out. For the next few years, Florida Southern is home for all of them. They shape this school, for better or worse, and it shapes them. Getting to play a small part in that exchange is what I'd come back for, and I'd like to carry it into a new space, with students further along, so I've seen the full range before I graduate. I've been lucky with the team and CDs around me, and that is a big part of why a good year feels possible.",

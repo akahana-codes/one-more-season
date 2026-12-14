@@ -57,8 +57,9 @@
     const cost = info.hours;
     if (cost > 0) {
       if (state.hours < cost) {
-        state.stats.capacity = clamp(state.stats.capacity - 6);
-        notes.push("Out of Hours: Capacity -6");
+        const deficit = cost - state.hours, hit = Math.min(12, Math.max(3, 3 * deficit));   // the more you overspend, the more it costs
+        state.stats.capacity = clamp(state.stats.capacity - hit);
+        notes.push("Out of Hours by " + deficit + ": Capacity -" + hit);
         state.hours = 0;
       } else {
         state.hours -= cost;
