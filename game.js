@@ -53,15 +53,16 @@
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
       <p class="muted">${esc(S.subtitle)}</p>
-      <p class="muted small">About 5 to 10 minutes. No wrong answers.</p>
+      <p class="muted small">Three parts, about 15 short scenes. It takes 5 to 10 minutes. There is no score and no login.</p>
       <div class="menu stack">
         <button class="primary" id="begin">Begin</button>
         <button id="linear">Read it straight</button>
         ${answersAvailable() ? '<button id="answers">The five answers</button>' : ""}
+        <button id="howto">How this works</button>
         <button id="settings">Settings</button>
         <button id="credits">Credits</button>
       </div></section>`);
-    bind("begin", loading); bind("linear", () => linear()); bind("answers", answersScreen); bind("settings", () => settingsScreen(title)); bind("credits", credits);
+    bind("begin", loading); bind("linear", () => linear()); bind("answers", answersScreen); bind("howto", () => tutorial(true)); bind("settings", () => settingsScreen(title)); bind("credits", credits);
   }
 
   function loading() {   // no fake progress screen: first visit gets the short tutorial, later visits go straight in
@@ -73,10 +74,11 @@
       <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${st[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${st[k]}" style="width:${shown[k] != null ? shown[k] : st[k]}%"></i></div></div>`).join("");
   }
 
-  function tutorial() {
+  function tutorial(fromTitle) {
     show(`<section><h2>How this works</h2>
       ${S.tutorial.map((c) => `<div class="card"><h3>${esc(c.h)}</h3><p>${esc(c.t)}</p></div>`).join("")}
-      <div class="stack"><button class="primary" id="tgo">Got it</button><button class="ghost" id="tskip">Skip</button></div></section>`);
+      ${fromTitle ? '<div class="stack"><button class="primary" id="tback">Back to the title</button></div>' : '<div class="stack"><button class="primary" id="tgo">Got it</button><button class="ghost" id="tskip">Skip</button></div>'}</section>`);
+    bind("tback", title);
     bind("tgo", () => { settings.tutorialSeen = true; saveSettings(); intro(); }); bind("tskip", () => { settings.tutorialSeen = true; saveSettings(); intro(); });
   }
 
@@ -85,7 +87,8 @@
     $("topbar").hidden = false; updateReceiptCount();
     show(`<section><h2>August stat line</h2>
       <div class="card prose">${S.intro.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
-      <div class="card">${statBars(state.stats)}<p class="hours">Hours this phase: ${state.hours}</p></div>
+      <div class="card">${statBars(state.stats)}<p class="hours">Hours this phase: ${state.hours}</p>
+        <p class="muted">Capacity is your energy. It also sets how many Hours you get next phase.</p></div>
       <div class="card"><h3>Traits</h3><p class="muted">Each one nudges a stat when it fits the moment.</p>
         <ul>${S.traits.map((t) => `<li>${icon(t.id)} <b>${esc(t.label)}</b>: ${esc(t.blurb)}</li>`).join("")}</ul></div>
       <button class="primary" id="start">Start the season</button></section>`);
@@ -165,17 +168,18 @@
     const traitList = chosen.map((sc) => sc.options.find((o) => o.id === state.done[sc.id])).filter((o) => o && o.trait).map((o) => o.trait);
     show(`<section><h2>Season Review</h2>
       <div class="card">${statBars(state.stats)}<div class="chips">${eff.map((e) => `<span class="chip ${e.kind}">${esc(e.name)}</span>`).join("")}</div></div>
-      <div class="card"><h3>Your run</h3><p>${leanText}</p>
-        <p class="muted">Not a grade. Here is your season next to Matt's real one.</p>
+      <div class="card"><h3>Your run</h3><p>${leanText}</p></div>
+      <div class="card"><h3>The data</h3><p class="big">${esc(S.referral.headline)}</p>
+        <p class="muted">${esc(S.referral.note)}</p><p class="quote">${esc(S.referral.jo)}</p></div>
+      <div class="card"><h3>Your season next to Matt's</h3>
+        <p class="muted">Not a grade.</p>
         <table class="compare"><thead><tr><th></th><th>You</th><th>Matt</th></tr></thead><tbody>
           ${Object.keys(S.statNames).map((k) => `<tr><th scope="row">${esc(S.statNames[k])}</th><td>${state.stats[k]}</td><td>${mt.stats[k]}</td></tr>`).join("")}
         </tbody></table></div>
       <div class="card"><h3>Scene by scene</h3><ul class="runlist">${picks.map((p) => `<li><b>${esc(p.title)}</b><br>You: ${esc(p.you)}<br>Matt: ${esc(p.matt)}${p.same ? ' <span class="chip">same</span>' : ""}</li>`).join("")}</ul>
-        <p class="muted">You matched Matt on ${picks.filter((p) => p.same).length} of ${picks.length} choices. A different choice is not a worse one. These are the calls he made with what he knew then.</p></div>
+        <p class="muted">You chose the same path as Matt on ${picks.filter((p) => p.same).length} scenes. A different choice is not a worse one. These are the calls he made with what he knew then.</p></div>
       ${traitList.length ? `<div class="card"><h3>What your traits did</h3><ul>${traitList.map((t) => `<li>${icon(t.id)} <b>${esc(t.note)}</b>: ${esc(S.statNames[t.stat])} +${t.amt}</li>`).join("")}</ul></div>` : ""}
       <div class="card"><h3>Epiphanies</h3><ul>${state.epiphanies.map((e) => `<li><b>${esc(e.name)}</b>: ${esc(e.text)}</li>`).join("")}</ul></div>
-      <div class="card"><h3>The data</h3><p class="big">${esc(S.referral.headline)}</p>
-        <p class="muted">${esc(S.referral.note)}</p><p class="quote">${esc(S.referral.jo)}</p></div>
       <div class="card"><h3>All receipts (${state.receipts.length})</h3><ul>${state.receipts.map((r) => `<li><b>${esc(r.label)}</b>: ${esc(r.detail)} <small class="muted">(${esc(r.source)})</small></li>`).join("")}</ul></div>
       <div class="card"><h3>Still not solved</h3><p>${esc(S.stillNotSolved)}</p></div>
       <div class="card"><h3>Why I would come back</h3><p>${esc(S.whyReturn)}</p></div>

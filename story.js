@@ -1,6 +1,6 @@
 const STORY = {
   title: "ONE MORE SEASON",
-  subtitle: "A reapplication, played.",
+  subtitle: "A reapplication",
   start: { trust: 50, community: 50, capacity: 70 },
   statNames: { trust: "Staff Trust", community: "Community Health", capacity: "Capacity" },
   promptNames: { 1: "Why return", 2: "Hardest conflict", 3: "My role on the team", 4: "Representing FSC", 5: "Favorite memory" },
@@ -13,7 +13,7 @@ const STORY = {
   phases: [
     { id: "aug", name: "August", sub: "Getting set up", hours: 4 },
     { id: "fall", name: "September – October", sub: "Out in the halls", hours: 11 },
-    { id: "late", name: "November – December", sub: "The home stretch", hours: 7 }
+    { id: "late", name: "November – December", sub: "The home stretch", hours: 10 }
   ],
   intro: [
     "You're Matt Hang, Head RA for Spivey and JR-S.",
@@ -29,6 +29,9 @@ const STORY = {
     "calendar.backwards": "Rules first means fewer gaps later, so Trust rises. It costs 3 Hours and some Capacity. Driven gives a small Capacity bonus: working backwards from a goal gives you something to push toward.",
     "calendar.fast": "Fast saves Hours, but the problems land on teammates' nights. Trust drops.",
     "calendar.twice": "Checking twice earns the team's confidence, but 4 Hours and the extra effort cost Capacity. Overthinker adds a little Trust because the checking shows.",
+    "lan.clean": "Cleaning first protects the inspection, so Trust rises a little. The LAN gets what is left of you, and Capacity drops.",
+    "lan.split": "A quick clean and a shorter LAN is a compromise. Both get less than they need, so the gains are small and Capacity drops.",
+    "lan.event": "Every free hour goes to the team, which builds Community. The room fails inspection, so Trust drops. This is a tradeoff you choose, not one you dodge.",
     "swap.quick": "Quick keeps the line moving. Trust rises a little, but nobody checked the side effects.",
     "swap.check": "The extra Hour catches a spacing problem before it becomes someone's bad week. Trust rises more. Overthinker adds a bit because this is exactly where checking twice pays.",
     "show.both": "Showing up and staying reachable builds Trust and Community. Doing two things at once costs Capacity. Encouraged adds Trust because the team notices who shows up.",
@@ -58,11 +61,13 @@ const STORY = {
     "systems.share": "Sharing the load takes 3 Hours up front, then returns Capacity and Trust, and the team gets to own part of the work. Driven adds a small bonus: a goal makes handoffs clear."
   },
   tutorial: [
-    { h: "Hours", t: "Every choice costs Hours. Each phase gives you a budget. If you spend more than you have, you pay in Capacity." },
-    { h: "Three numbers that matter", t: "Staff Trust, Community Health and Capacity run from 0 to 100. They change what you can do. Low Capacity shrinks your next phase's Hours, halves what you gain and locks the heaviest choices. High Trust makes system work cheaper. Early shortcuts can come back later." },
-    { h: "Traits and epiphanies", t: "Some choices give a trait, which nudges a stat when it fits the moment. Some scenes end with an epiphany, a lesson you can carry forward." },
-    { h: "Receipts and no score", t: "Real numbers and records unlock as you go. Open the Receipts drawer any time. There is no grade and no wrong answer. At the end you can compare your season with Matt's." }
+    { h: "Hours", t: "Each choice costs Hours. Each phase gives you a set number of Hours. If you use more Hours than you have, you lose Capacity." },
+    { h: "Three numbers", t: "Staff Trust, Community Health and Capacity go from 0 to 100. Capacity is your energy. When Capacity is low, you get fewer Hours in the next phase, you gain less, and the heaviest choices are locked. When Trust is high, system work costs less. A shortcut now can cost you later." },
+    { h: "Traits and epiphanies", t: "Some choices give you a trait. A trait adds a small bonus when it fits the moment. Some scenes end with an epiphany. An epiphany is a lesson you keep." },
+    { h: "Receipts and no score", t: "Real records appear as you play. You can open the Receipts drawer at any time. There is no score and no wrong answer. At the end, you can compare your season with Matt's." },
+    { h: "Short on time?", t: "In any scene, use \"What did Matt do?\" to skip to Matt's real choices for that phase. On the title screen, use \"Read it straight\" to read the whole season with no choices." }
   ],
+
   scenes: [
     {
       id: "moveIn", phase: 0, kind: "choice", title: "Move-In", date: "Aug 22, 6:00 AM", answers: [4],
@@ -94,16 +99,17 @@ const STORY = {
       text: ["An RA needs Thursday, Sept 24 covered, and the request comes to you by text.", "You could set it up in a minute."],
       options: [
         { id: "quick", if: [{ flag: "rushedCalendar", fx: { trust: -3 }, note: "The rushed calendar is why this swap gets messy: Staff Trust -3" }], label: "Set up the swap and move on", hours: 1, fx: { trust: 2 }, tag: "task", result: "Done fast. Nobody checked what the new dates do to the calendar." },
-        { id: "check", if: [{ flag: "rushedCalendar", hours: 1, note: "More to untangle after the rushed calendar: 1 Hour more" }], label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix." }
+        { id: "check", if: [{ flag: "rushedCalendar", hours: 1, note: "More to untangle after the rushed calendar: 1 Hour more" }], label: "Set it up, then check what it does to the calendar", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix. Swaps now run through a Discord channel, and the emails copy Priscilla and the CD, so team leadership stays on the same page." }
       ],
+      photo: { src: "assets/photos/SwapRequestsChannel.jpg", alt: "The swap-requests channel in the RA Discord, a list of dated swap posts", caption: "The swap-requests channel." },
       epiphany: { name: "Catch the Side Effect", text: "A swap isn't done until you've checked what else it changes." },
-      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged.", source: "Swap and coverage log" }]
+      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged. Matt started a Discord channel for swap requests and sent the emails with Priscilla and the CD copied, to keep team leadership on the same page.", source: "Swap and coverage log" }]
     },
     {
       id: "ashley", phase: 1, kind: "beat", title: "Backing Up the Words", date: "Sept 20", answers: [1, 3],
-      text: ["Sept 20. Ashley wins RA of the Month for August.", "You had advocated for her nomination. The team celebrated her."],
+      text: ["Sept 20. Ashley wins RA of the Month for August.", "The team celebrated her."],
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 5 }, tag: "people", canon: true, result: "" }],
-      receipts: [{ label: "RA of the Month, August 2026", detail: "Ashley (JR-S) won, the first named mentee outcome from Matt's nomination advocacy.", source: "RA of the Month results" }]
+      receipts: [{ label: "RA of the Month, August 2026", detail: "Ashley (JR-S) won RA of the Month for August.", source: "RA of the Month results" }]
     },
     {
       id: "show", phase: 1, kind: "choice", title: "Which Night Do You Show Up For?", date: "Fall", answers: [3],
@@ -113,9 +119,9 @@ const STORY = {
         { id: "ifc", sets: "missedEvent", label: "Do IFC first and text your support", hours: 1, fx: { trust: 2 }, tag: "task", result: "IFC gets done. You miss the event." },
         { id: "rest", sets: "missedEvent", label: "Stay in", hours: 0, fx: { capacity: 10, trust: -3 }, tag: "task", result: "You get some rest. People notice who came." }
       ],
-      reveal: { then: "What Matt did: went to RA events and involvements, including while on call or with IFC also pulling at him.", now: "On Nov 27, an on-call day over Thanksgiving, he stayed on campus and checked in on the team, then spent the late night talking with the RAs who stayed." },
+      reveal: { then: "What Matt did: went to RA events and involvements, including while on call, on top of 20 credit hours, other commitments and a social life.", now: "On Nov 27, an on-call day over Thanksgiving, he stayed on campus and checked in on the team, then spent the late night talking with the RAs who stayed." },
       receipts: [
-        { label: "People first", detail: "Attended RAs' own events and involvements while on call or balancing IFC.", source: "Matt's records" },
+        { label: "People first", detail: "Attended RAs' own events and involvements while on call, on top of 20 credit hours, other commitments and a social life.", source: "Matt's records" },
         { label: "Nov 27 check-in", detail: "On-call day over Thanksgiving: stayed on campus, checked in on the team as HRA and as a friend, and spent the late night talking with RAs who stayed.", source: "Matt's records" }
       ],
       photo: { src: null, alt: "Matt with Tyree, Lillian, Rose and Megan", caption: "With Tyree, Lillian, Rose and Megan." }
@@ -165,6 +171,17 @@ const STORY = {
       reveal: { then: "At first: you carried every expectation alone, and took every slip personally.", now: "Now: being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
       epiphany: { name: "Trust the Team", text: "Being a role model doesn't mean doing everything myself. It means trusting my team to do it alongside me." },
       receipts: [{ label: "Shared load", detail: "Moved from carrying every expectation alone to handing off and checking in, with the on-call calendar, trackers and logs as the structure.", source: "Matt's records" }]
+    },
+    {
+      id: "lan", phase: 2, kind: "choice", title: "LAN Weekend", date: "Nov 14\u201315", answers: [2],
+      text: ["The PBC LAN is this weekend, and it's also the weekend of RA health and safety inspections.", "Your room has laundry on the floor. Cleaning it takes time you'd otherwise give the team at the event."],
+      photo: { src: "assets/photos/EsportsLanNov13.jpg", alt: "Matt in a headset and team jersey playing at a LAN event", caption: "PBC LAN weekend." },
+      options: [
+        { id: "clean", label: "Clean the room first and give the LAN what's left", hours: 1, fx: { trust: 2, community: -2, capacity: -3 }, tag: "task", result: "Your room passes. You make the LAN in pieces, and the team sees the gaps." },
+        { id: "split", label: "Do a quick clean, then head to the LAN", hours: 2, fx: { trust: 1, community: 1, capacity: -5 }, tag: "system", result: "You clean what you can in a hurry and get to the event a little behind." },
+        { id: "event", needs: { capacity: 30 }, label: "Put every free hour into the LAN", hours: 3, fx: { trust: -2, community: 4, capacity: -6 }, tag: "people", canon: true, result: "You give the event all your free time. The laundry stays on the floor, and the room fails inspection." }
+      ],
+      receipts: [{ label: "LAN weekend", detail: "The PBC LAN fell on the same weekend as RA health and safety inspections. Matt chose to put his free time into the event and failed the inspection over laundry on the floor.", source: "Matt's records" }]
     },
     {
       id: "drill", phase: 2, kind: "choice", title: "Drill Night", date: "Nov 17", answers: [3],

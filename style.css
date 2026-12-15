@@ -177,3 +177,6 @@ main:focus,main:focus-visible{outline:none}
 .rv.in{opacity:1;transform:none;transition:opacity .9s var(--ease-out),transform .9s var(--ease-out)}
 .status-line{font-size:.8rem;color:var(--text-soft);margin:.3rem 0 0}
 .status-line b{color:var(--bad)}
+
+/* centered screens: paragraphs have a max width, so they need auto side margins to stay centered */
+.title-screen p,.phase-banner p,.loader p{margin-left:auto;margin-right:auto}
