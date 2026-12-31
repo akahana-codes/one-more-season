@@ -3,17 +3,49 @@
   const $ = (id) => document.getElementById(id);
   const main = $("main");
   let state = null;
-  let shown = {};   // last bar widths on screen, so bars glide from old to new
-  let settings = { size: "normal", motion: "auto", theme: "auto", tutorialSeen: false };
+  let shown = {}, prevStats = null;   // last bar widths on screen, so bars glide from old to new
+  let settings = { size: "normal", motion: "auto", theme: "auto", tagsOff: false };
 
   /* ---------- settings (localStorage is optional) ---------- */
   function loadSettings() { try { const v = JSON.parse(localStorage.getItem("hra-settings")); if (v) settings = Object.assign(settings, v); } catch (e) {} applySettings(); }
   function saveSettings() { try { localStorage.setItem("hra-settings", JSON.stringify(settings)); } catch (e) {} applySettings(); }
   function applySettings() {
-    document.documentElement.dataset.size = settings.size;
+    document.documentElement.dataset.size = settings.size; S.promptTagsOff = !!settings.tagsOff;
     document.documentElement.dataset.motion = settings.motion === "reduce" ? "reduce" : "";
     if (settings.theme === "light" || settings.theme === "dark") document.documentElement.dataset.theme = settings.theme; else delete document.documentElement.dataset.theme;
   }
+
+  /* ---------- last run: kept on this device only, so a replay can show what changed ---------- */
+  let lastRun = null, runSaved = false;
+  const RUN_KEY = "hra-last-run";
+  function readRun() { try { const v = JSON.parse(localStorage.getItem(RUN_KEY)); return v && v.done && typeof v.done === "object" ? v.done : null; } catch (e) { return null; } }
+  function saveRun() { if (runSaved) return; runSaved = true; const done = {}; S.scenes.forEach((sc) => { if (sc.kind === "choice" && state.done[sc.id] && !state.skipped[sc.id]) done[sc.id] = state.done[sc.id]; }); if (Object.keys(done).length) try { localStorage.setItem(RUN_KEY, JSON.stringify({ done })); } catch (e) {} }
+  function clearRun() { lastRun = null; try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
+  /* ---------- a run in progress: saved on this device at every page, so a refresh or the browser's Back button does not lose it ---------- */
+  const PROG_KEY = "hra-progress", BUILD = typeof GAME_VERSION !== "undefined" ? GAME_VERSION.id : "";
+  /* at: the page Continue opens ("part", "scene" or "review"). st: the state to resume, when it is not the current one. */
+  function saveProgress(at, st) { try { localStorage.setItem(PROG_KEY, JSON.stringify({ build: BUILD, at, state: st || state, lastRun, runSaved, hours: hourTotals })); } catch (e) {} }
+  function clearProgress() { try { localStorage.removeItem(PROG_KEY); } catch (e) {} }
+  /* null when there is nothing to resume, or it came from another build (its scenes may have changed). */
+  function readProgress() {
+    try {
+      const v = JSON.parse(localStorage.getItem(PROG_KEY)), s = v && v.state;
+      if (!s || v.build !== BUILD || !["part", "scene", "review"].includes(v.at) || !Number.isInteger(s.idx) || s.idx < 0) return null;
+      if (!Object.keys(S.statNames).every((k) => Number.isFinite(s.stats[k])) || (v.at !== "review" && !S.scenes[s.idx])) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  function resume() {
+    const v = readProgress(); if (!v) return title();
+    try {
+      state = v.state; lastRun = v.lastRun || null; runSaved = !!v.runSaved; shown = {};
+      Object.keys(hourTotals).forEach((k) => delete hourTotals[k]); Object.assign(hourTotals, v.hours);
+      $("topbar").hidden = false; updateReceiptCount();
+      if (v.at === "review") review(); else if (v.at === "part") phaseBanner(); else scene();
+    } catch (e) { clearProgress(); title(); }   // a damaged save never blocks a new run
+  }
+  /* The option picked in this scene last time, or null (new scene, skipped, or the option no longer exists). */
+  const lastPick = (sc) => (lastRun && sc.kind === "choice" && sc.options.find((o) => o.id === lastRun[sc.id])) || null;
 
   function answersAvailable() {
     if (typeof ANSWERS === "undefined" || !ANSWERS.items || !ANSWERS.items.length) return false;
@@ -35,6 +67,7 @@
   const lvl = (v) => (v <= 35 ? "low" : v <= 50 ? "mid" : "ok");   // stat health for color and the Low tag
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function show(html, cls) {
+    stash = null;
     main.className = cls || "";
     main.innerHTML = html;
     window.scrollTo(0, 0);
@@ -48,228 +81,328 @@
 
   /* ---------- screens ---------- */
   function title() {
-    state = null; shown = {}; $("topbar").hidden = true; closeDrawer();
+    state = null; shown = {}; prevStats = null; $("topbar").hidden = true; const saved = !!readProgress();
     show(`<section class="title-screen">
+      <figure class="title-photo"><img src="assets/photos/McDonaldsRun.jpg" width="1000" height="750" alt="Four friends crammed in a car making faces at the camera" loading="eager"><figcaption>#TheBestCommunity #JRSonTop</figcaption></figure>
+      <div class="cover">
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
-      <p class="muted">${esc(S.subtitle)}</p>
-      <p class="muted small">Three parts, about 15 short scenes. It takes 5 to 10 minutes. There is no score and no login.</p>
-      <div class="menu stack">
-        <button class="primary" id="begin">Begin</button>
-        <button id="linear">Read it straight</button>
-        ${answersAvailable() ? '<button id="answers">The five answers</button>' : ""}
-        <button id="howto">How this works</button>
-        <button id="settings">Settings</button>
-        <button id="credits">Credits</button>
-      </div></section>`);
-    bind("begin", loading); bind("linear", () => linear()); bind("answers", answersScreen); bind("howto", () => tutorial(true)); bind("settings", () => settingsScreen(title)); bind("credits", credits);
+      <p class="subtitle">${esc(S.subtitle)}</p>
+      <p class="lede">${esc(S.lede)}</p>
+      <p class="meta">Three parts, ${E.runLength(S).min} to ${E.runLength(S).max} short scenes, depending on your choices. About 15 minutes to play.${answersAvailable() ? " In a hurry? At a glance takes about 3." : ""} No score, no login.</p>
+      <div class="menu">
+        <div class="start-row">${saved ? '<button class="primary" id="continue">Continue</button>' : ""}<button${saved ? "" : ' class="primary"'} id="begin">Begin</button>${answersAvailable() ? '<button id="glance">At a glance</button>' : ""}</div>
+        <p class="linkrow"><button id="linear">Read it straight</button>${answersAvailable() ? '<button id="answers">The five answers</button>' : ""}<button id="outside">Outside the hall</button><button id="howto">How this works</button><button id="settings">Settings</button><button id="credits">Credits</button></p>
+      </div>      </div></section>`);
+    bind("continue", resume); bind("begin", () => intro()); bind("linear", () => linear()); bind("glance", () => glanceScreen(title)); bind("answers", () => answersScreen(title)); bind("outside", () => outsideScreen(title)); bind("howto", () => tutorial(title)); bind("settings", () => settingsScreen(title)); bind("credits", credits);
   }
 
-  function loading() {   // no fake progress screen: first visit gets the short tutorial, later visits go straight in
-    if (settings.tutorialSeen) intro(); else tutorial();
+  /* ---------- shared page pieces ---------- */
+  const entry = (label, inner, cls) => `<section class="entry${cls ? " " + cls : ""}"><h3 class="entry-label">${esc(label)}</h3>${inner}</section>`;
+  /* sheet(): every screen is a page of the log. solo = no margin column (text-only pages). */
+  const sheet = (label, date, inner, o) => { o = o || {}; const m = o.margin ? `<aside class="margin ${o.marginAfter ? "after" : "before"}" aria-label="Margin">${o.margin}</aside>` : ""; return `<article class="log-page${o.solo ? " solo" : ""}${o.cls ? " " + o.cls : ""}">${logTop(label, date)}${o.vitals || ""}${o.marginAfter ? "" : m}<div class="log-body">${inner}</div>${o.marginAfter ? m : ""}</article>`; };
+  const receiptNotes = (list) => `<ul class="notes-list">${list.map((r) => `<li><span class="tab">${esc(r.source)}</span><b>${esc(r.label)}</b> ${esc(r.detail)}</li>`).join("")}</ul>`;
+
+  function tutorial(back) {   // a reference page: Begin goes straight to the stat line, which teaches the core rule
+    show(sheet("Duty log", "How this works", `<h2 class="entry-title">How this works</h2>
+      ${S.tutorial.map((c) => entry(c.h, `<p>${esc(c.t)}</p>`)).join("")}
+      <div class="page-actions"><button class="primary" id="tback">${back === title ? "Back to the title" : "Back"}</button></div>`, { solo: true }));
+    bind("tback", back);
   }
 
-  function statBars(st) {
-    return Object.keys(S.statNames).map((k) => `<div class="stat" data-level="${lvl(st[k])}"><div class="row"><span>${icon(k)} ${S.statNames[k]}${lvl(st[k]) === "low" ? ' <b class="lowtag">Low</b>' : ""}</span><span>${st[k]}</span></div>
-      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${st[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${st[k]}" style="width:${shown[k] != null ? shown[k] : st[k]}%"></i></div></div>`).join("");
-  }
-
-  function tutorial(fromTitle) {
-    show(`<section><h2>How this works</h2>
-      ${S.tutorial.map((c) => `<div class="card"><h3>${esc(c.h)}</h3><p>${esc(c.t)}</p></div>`).join("")}
-      ${fromTitle ? '<div class="stack"><button class="primary" id="tback">Back to the title</button></div>' : '<div class="stack"><button class="primary" id="tgo">Got it</button><button class="ghost" id="tskip">Skip</button></div>'}</section>`);
-    bind("tback", title);
-    bind("tgo", () => { settings.tutorialSeen = true; saveSettings(); intro(); }); bind("tskip", () => { settings.tutorialSeen = true; saveSettings(); intro(); });
-  }
-
-  function intro() {
-    state = E.newState(S); shown = {};
+  function intro(same) {   // same: back from How this works, keep this run and its traits
+    if (!same) { state = E.newState(S, Math.floor(Math.random() * 8)); state.skipped = {}; lastRun = readRun(); runSaved = false; shown = {}; Object.keys(hourTotals).forEach((k) => delete hourTotals[k]); }   // a new run starts its own Hours strip
     $("topbar").hidden = false; updateReceiptCount();
-    show(`<section><h2>August stat line</h2>
-      <div class="card prose">${S.intro.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
-      <div class="card">${statBars(state.stats)}<p class="hours">Hours this phase: ${state.hours}</p>
-        <p class="muted">Capacity is your energy. It also sets how many Hours you get next phase.</p></div>
-      <div class="card"><h3>Traits</h3><p class="muted">Each one nudges a stat when it fits the moment.</p>
-        <ul>${S.traits.map((t) => `<li>${icon(t.id)} <b>${esc(t.label)}</b>: ${esc(t.blurb)}</li>`).join("")}</ul></div>
-      <button class="primary" id="start">Start the season</button></section>`);
-    bind("start", () => phaseBanner());
+    const traits = `<div class="block"><span class="note-label">Traits</span><p class="small">Each one nudges a stat when it fits the moment.</p><ul class="traits">${S.traits.map((t) => `<li>${icon(t.id)}<b>${esc(t.label)}</b> ${esc(t.blurb)}</li>`).join("")}</ul></div>`;
+    show(sheet("Duty log", "First entry \u00b7 August", `<h2 class="entry-title">August stat line</h2>
+      <div class="prose ruled">${S.intro.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+      <p class="muted small">Capacity is your energy. It also sets how many Hours you get next part.</p>
+      <div class="page-actions"><button class="primary" id="start">Start the season</button><button id="rules">How this works</button></div>`, { vitals: vitals(), margin: traits, marginAfter: true }));
+    bind("start", () => phaseBanner()); bind("rules", () => tutorial(() => intro(true)));
   }
 
   function phaseBanner() {
-    const sc = E.currentScene(state, S), ph = S.phases[sc.phase];
-    show(`<section class="phase-banner"><p class="muted">Phase ${sc.phase + 1} of ${S.phases.length}</p><h2>${esc(ph.name)}</h2><p>${esc(ph.sub)}</p><p class="hours">Hours: ${state.hours}</p>${state.budgetNote ? `<p class="muted">${esc(state.budgetNote)}</p>` : ""}
-      <button class="primary" id="go">Go</button></section>`);
+    saveProgress("part");
+    const sc = E.currentScene(state, S), ph = S.phases[sc.phase], pr = E.phaseProgress(state, S);
+    const n = pr.min === pr.max ? String(pr.max) : pr.min + " to " + pr.max;
+    const note = `<div class="block"><span class="note-label">Part</span><p class="part-num">${sc.phase + 1}<span> of ${S.phases.length}</span></p></div>
+      <div class="block"><span class="note-label">Entries</span><p>${n}</p></div>
+      <div class="block"><span class="note-label">Hours</span><p>${state.hours}</p></div>`;
+    show(sheet("Duty log", `Part ${sc.phase + 1} of ${S.phases.length}`, `<p class="tagline">New section</p><h2 class="part-title">${esc(ph.name.replace(" \u2013", "\u00a0\u2013"))}</h2><p class="part-sub">${esc(ph.sub)}</p>${state.budgetNote ? `<p class="notes">${esc(state.budgetNote)}</p>` : ""}
+      <div class="page-actions"><button class="primary" id="go">Open Part ${sc.phase + 1}</button></div>`, { cls: "page-turn part-page", margin: note }));
     bind("go", scene);
   }
 
-  function hud() {
-    const eff = E.statusEffects(state);
-    return `<div class="hud"><div class="hud-grid">${Object.keys(S.statNames).map((k) => `<div class="stat" data-level="${lvl(state.stats[k])}"><div class="row"><span>${icon(k)} ${S.statNames[k]}${lvl(state.stats[k]) === "low" ? ' <b class="lowtag">Low</b>' : ""}</span><span>${state.stats[k]}</span></div>
-      <div class="bar" role="meter" aria-label="${S.statNames[k]}" aria-valuenow="${state.stats[k]}" aria-valuemin="0" aria-valuemax="100"><i data-k="${k}" data-to="${state.stats[k]}" style="width:${shown[k] != null ? shown[k] : state.stats[k]}%"></i></div></div>`).join("")}
-      <div class="hours" aria-label="Hours left">Hours ${state.hours}</div></div>
-      <div class="chips">${eff.map((e) => `<span class="chip ${e.kind}" title="${esc(e.text)}">${esc(e.name)}</span>`).join("")}</div></div>${eff.length ? `<p class="status-line">${eff.map((e) => `<b>${esc(e.name)}:</b> ${esc(e.text)}`).join(" ")}</p>` : ""}</div>`;
+  /* Vitals: the log page header. Words and numbers, not meters. prev (optional) adds ink-style deltas. */
+  const hourTotals = {};
+  const vword = (v) => (v <= 35 ? "low" : v <= 50 ? "holding" : "steady");
+  function weekStrip() {
+    const ph = state.idx < S.scenes.length ? S.scenes[state.idx].phase : "x";
+    hourTotals[ph] = Math.max(hourTotals[ph] || 0, state.hours);
+    const tot = hourTotals[ph], left = state.hours;
+    const blocks = Array.from({ length: tot }, (_, i) => `<i class="${i < tot - left ? "spent" : "free"}"></i>`).join("");
+    return `<div class="week" role="img" aria-label="Hours this part: ${left} left of ${tot}"><span class="week-label">Hours</span><span class="week-blocks">${blocks}</span><span class="week-n">${left} left</span></div>`;
   }
+  function vitals(prev, noWeek) {
+    const eff = E.statusEffects(state);
+    const items = Object.keys(S.statNames).map((k) => {
+      const v = state.stats[k], d = prev ? v - prev[k] : 0;
+      const delta = d ? `<span class="d ${d > 0 ? "up" : "down"}"><span aria-hidden="true">${d > 0 ? "+" : "−"}${Math.abs(d)}</span><span class="sr-only">${d > 0 ? "up" : "down"} ${Math.abs(d)}</span></span>` : "";
+      return `<div class="v" data-level="${lvl(v)}"><dt>${S.statNames[k]}</dt><dd>${v}<span class="word">${vword(v)}</span>${delta}</dd></div>`;
+    }).join("");
+    return `<div class="vitals" role="group" aria-label="Vitals"><dl>${items}</dl>${noWeek ? "" : weekStrip()}${eff.length ? `<p class="status"><b>Status:</b> ${eff.map((e) => `${esc(e.name)}: ${esc(e.text)}`).join(" ")}</p>` : ""}</div>`;
+  }
+  const logTop = (label, date) => `<div class="log-top"><span class="log-label">${esc(label)}</span><span class="log-date">${esc(date || "")}</span></div>`;
 
-  function promptChips(sc) { return `<div class="chips">${(sc.answers || []).map((n) => `<span class="chip prompt">Answers: ${esc(S.promptNames[n])}</span>`).join("")}</div>`; }
+  /* The date, written large in the margin. "Aug 22, 6:00 AM" splits into month, day, time; "Fall" stays one word. */
+  function dateMark(d, cls) {
+    const m = /^([A-Z][a-z]+) (\d+(?:\u2013\d+)?)(?:, (.+))?$/.exec(d || "");
+    return `<div class="block datemark${cls ? " " + cls : ""}">${m ? `<span class="note-label">${esc(m[1])}</span> <span class="day">${esc(m[2])}</span>${m[3] ? ` <span class="time">${esc(m[3])}</span>` : ""}` : `<span class="note-label">Date</span> <span class="day word">${esc(d || "")}</span>`}</div>`;
+  }
+  const promptLine = (sc) => (S.promptTagsOff || !(sc.answers || []).length ? "" : `<p class="prompt-note">Answers: ${(sc.answers || []).map((n) => esc(S.promptNames[n])).join(" / ")}</p>`);
   function photoHtml(p) { return p && p.src ? `<figure><img src="${esc(p.src)}" alt="${esc(p.alt || "")}" loading="lazy">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>` : ""; }
   function clipHtml(c) { return c && c.url ? `<p class="clipbtn"><a href="${esc(c.url)}" target="_blank" rel="noopener"><button type="button">Watch: ${esc(c.label)}</button></a></p>` : ""; }
 
   function scene() {
     const sc = E.currentScene(state, S);
     if (!sc) return review();
-    const phaseScenes = S.scenes.filter((x) => x.phase === sc.phase);
-    const pos = phaseScenes.indexOf(sc) + 1;
-    show(`${hud()}
-      <section class="card"><div class="scene-head"><h2>${esc(sc.title)}</h2><span class="date">${esc(sc.date)} &middot; ${pos}/${phaseScenes.length}</span></div>
-        ${S.promptTagsOff ? "" : promptChips(sc)}
-        <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
-        ${photoHtml(sc.photo)}${clipHtml(sc.clip)}
-        <div class="options">${sc.options.map((o, i) => { const inf = E.optionInfo(state, sc, o); const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}` : ""); return `<button data-i="${i}"${inf.locked ? ' disabled aria-disabled="true"' : ""}>${esc(o.label)}${meta ? `<span class="opt-meta">${esc(meta)}</span>` : ""}</button>`; }).join("")}</div></section>
-      ${sc.kind === "choice" ? `<div class="skipbar"><button class="ghost" id="skip">What did Matt do? (skip to next phase)</button></div>` : ""}`, sc.quiet ? "quiet-scene" : "");
+    E.markSeen(state, sc); saveProgress("scene");
+    const pr = E.phaseProgress(state, S);
+    const of = pr.min === pr.max ? String(pr.max) : pr.max - pr.min === 1 ? pr.min + " or " + pr.max : pr.min + " to " + pr.max;
+    const note = S.promptTagsOff || !(sc.answers || []).length ? "" : `<div class="block"><span class="note-label">Answers prompt</span><p class="prompt-note">${(sc.answers || []).map((n) => esc(S.promptNames[n])).join(" / ")}</p></div>`;
+    const costs = sc.options.some((o) => E.optionInfo(state, sc, o).hours > 0);   // free choices say so only next to ones that cost
+    const opts = sc.options.map((o, i) => {
+      const inf = E.optionInfo(state, sc, o);
+      const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}` : costs ? "No Hours" : "");
+      return `<button data-i="${i}"${inf.locked ? ' disabled aria-disabled="true"' : ""}><span class="box" aria-hidden="true">${icon("trust")}</span><span><span class="opt-label">${esc(o.label)}</span>${meta ? `<span class="opt-meta">${esc(meta)}</span>` : ""}</span></button>`;
+    }).join("");
+    show(`<article class="log-page">${logTop("Duty log", "Entry " + pr.pos + " of " + of)}${vitals()}
+      <aside class="margin before" aria-label="Margin">${dateMark(sc.date)}${note}</aside>
+      <div class="log-body"><h2 class="entry-title">${esc(sc.title)}</h2>
+        <div class="spread${sc.photo && sc.photo.src ? " has-photo" : ""}"><div class="spread-main">
+        <div class="prose ruled">${E.sceneText(state, sc).map((t) => `<p>${esc(t)}</p>`).join("")}${clipHtml(sc.clip)}</div>
+        <div class="options">${opts}</div>
+        ${sc.kind === "choice" ? `<div class="skipbar"><button class="ghost" id="skip">What did Matt do? (skip to next part)</button></div>` : ""}</div>
+        ${photoHtml(sc.photo)}</div></div></article>`, sc.quiet ? "quiet-scene" : "");
     main.querySelectorAll(".options button").forEach((b) => b.addEventListener("click", () => choose(sc, sc.options[+b.dataset.i])));
     bind("skip", skip);
   }
 
   function choose(sc, opt) {
+    const prev = Object.assign({}, state.stats), was = lastPick(sc);
     const res = E.applyOption(state, S, sc, opt);
+    const ahead = JSON.parse(JSON.stringify(state)), to = E.advance(ahead, S);   // the choice is made: Continue opens the entry after it
+    saveProgress(to.finished ? "review" : to.phaseChanged ? "part" : "scene", ahead);
     updateReceiptCount();
-    const eff = E.statusEffects(state);
-    show(`${hud()}
-      <section class="card"><h2>${esc(sc.title)}</h2>
-        ${res.because && res.because.length ? `<div class="because"><b>What changed it:</b><ul>${res.because.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>` : ""}
-        ${S.why && S.why[sc.id + "." + opt.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + opt.id])}</p>` : ""}
-        ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p><p class="notes">${esc(res.notes.join(" · "))}</p></div>` : `<p class="notes">${esc(res.notes.join(" · "))}</p>`}
-        ${sc.epiphany ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b><br>${esc(sc.epiphany.text)}</div>` : ""}
+    const matts = E.canonOption(sc, state) === opt;   // Matt's initials go only on what Matt did
+    const whyText = S.why && S.why[sc.id + "." + opt.id];
+    const ledger = res.notes.map((n) => { const m = /^(.*?)\s([+-]\d+)$/.exec(n); return m ? `<li><span>${esc(m[1])}</span><span>${m[2].replace("-", "−")}</span></li>` : `<li><span>${esc(n)}</span></li>`; }).join("");
+    show(`<article class="log-page result-page">${logTop("Duty log", sc.date)}${vitals(prev)}
+      <div class="log-body"><h2 class="entry-title">${esc(sc.title)}</h2>
+        <div class="chosen"><span class="box" aria-hidden="true">${matts ? "MH" : icon("trust")}</span><span class="what">${esc(opt.label)}</span>${matts ? '<span class="stamp">Initialed</span>' : ""}</div>
+        ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p></div>` : ""}
         ${sc.reveal ? `<div class="reveal"><div class="then">${esc(sc.reveal.then)}</div><div class="now">${esc(sc.reveal.now)}</div></div>` : ""}
-        ${sc.receipts && sc.receipts.length ? `<p class="muted">Receipts unlocked: ${sc.receipts.map((r) => esc(r.label)).join(", ")}. Open the Receipts drawer to read them.</p>` : ""}
-        <button class="primary" id="next">Continue</button></section>`, sc.quiet ? "quiet-scene" : "");
+        <div class="page-actions"><button class="primary" id="next">Next entry</button></div>
+        ${sc.receipts && sc.receipts.length ? `<div class="filed"><span class="muted small">Receipts filed: ${sc.receipts.map((r) => esc(r.label)).join(", ")}.</span> <button class="textlink" id="rcOpen">Open Receipts to read them</button></div>` : ""}</div>
+      <aside class="margin after" aria-label="Notes in the margin">
+        ${dateMark(sc.date, "wide-only")}
+        ${ledger ? `<div class="block"><span class="note-label">Ledger</span><ul class="ledger">${ledger}</ul></div>` : ""}
+        ${res.because && res.because.length ? `<div class="because block"><span class="note-label">What changed it</span><ul>${res.because.map((b, i) => `<li>${esc(b)}${res.cf && res.cf[i] ? ` <span class="cf">From ${esc(res.cf[i])}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
+        ${whyText ? `<p class="why"><b>Why</b>${esc(whyText)}</p>` : ""}
+        ${was ? `<div class="block echo"><span class="note-label">Last run</span><p>${was.id === opt.id ? "The same choice." : esc(was.label)}</p></div>` : ""}
+        ${E.earns(state, sc, opt) ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b>${esc(sc.epiphany.text)}</div>` : ""}
+        ${sc.m && opt.id === E.canonOption(sc, state).id ? `<p class="mnote block">\u201c${esc(sc.m)}\u201d <span>M.</span></p>` : ""}</aside></article>`, sc.quiet ? "quiet-scene" : "");
+    bind("rcOpen", openReceipts);
     bind("next", () => { const a = E.advance(state, S); if (a.finished) review(); else if (a.phaseChanged) phaseBanner(); else scene(); });
   }
 
   function skip() {
     const sums = E.skipPhase(state, S);
+    sums.forEach((x) => { state.skipped[x.scene.id] = true; }); saveProgress(state.idx >= S.scenes.length ? "review" : "part");
     updateReceiptCount();
-    show(`${hud()}<section class="card"><h2>What Matt did</h2><p class="muted">The same moments, the way they actually went.</p>
-      ${sums.map((x) => `<div class="card"><h3>${esc(x.scene.title)} <span class="date">${esc(x.scene.date)}</span></h3>${promptChips(x.scene)}
-        ${(x.opt.canonResult || x.opt.result) ? `<p>${esc(x.opt.canonResult || x.opt.result)}</p>` : x.scene.text.map((t) => `<p>${esc(t)}</p>`).join("")}
-        ${x.scene.epiphany ? `<div class="epiphany"><b>Epiphany: ${esc(x.scene.epiphany.name)}</b><br>${esc(x.scene.epiphany.text)}</div>` : ""}
+    show(sheet("Duty log", "Matt's entries", `<h2 class="entry-title">What Matt did</h2><p class="muted">The same moments, the way they actually went.</p>
+      ${sums.map((x) => `<section class="entry"><h3 class="entry-label">${esc(x.scene.title)} · ${esc(x.scene.date)}</h3>${promptLine(x.scene)}
+        ${(x.scene.canonResult || x.opt.result) ? `<p>${esc(x.scene.canonResult || x.opt.result)}</p>` : E.sceneText(null, x.scene).map((t) => `<p>${esc(t)}</p>`).join("")}
+        ${x.scene.epiphany ? `<div class="epiphany"><b>Epiphany: ${esc(x.scene.epiphany.name)}</b>${esc(x.scene.epiphany.text)}</div>` : ""}
         ${x.scene.reveal ? `<div class="reveal"><div class="then">${esc(x.scene.reveal.then)}</div><div class="now">${esc(x.scene.reveal.now)}</div></div>` : ""}
-        ${photoHtml(x.scene.photo)}${clipHtml(x.scene.clip)}</div>`).join("")}
-      <button class="primary" id="next">Continue</button></section>`);
+        ${photoHtml(x.scene.photo)}${clipHtml(x.scene.clip)}</section>`).join("")}
+      <div class="page-actions"><button class="primary" id="next">Continue</button></div>`, { solo: true, vitals: vitals() }));
     bind("next", () => { if (state.idx >= S.scenes.length) review(); else phaseBanner(); });
   }
 
-  function review() {
-    const eff = E.statusEffects(state), lean = E.leaning(state);
-    const leanText = { people: "You leaned toward people.", systems: "You leaned toward systems.", tasks: "You leaned toward getting tasks done.", balanced: "You split your time between people, tasks and systems." }[lean];
-    const mt = E.newState(S); while (mt.idx < S.scenes.length) E.skipPhase(mt, S);
-    const chosen = S.scenes.filter((sc) => sc.kind === "choice" && state.done[sc.id]);
-    const picks = chosen.map((sc) => { const you = sc.options.find((o) => o.id === state.done[sc.id]), m = E.canonOption(sc); return { title: sc.title, you: you.label, matt: m.label, same: you.id === m.id }; });
-    const traitList = chosen.map((sc) => sc.options.find((o) => o.id === state.done[sc.id])).filter((o) => o && o.trait).map((o) => o.trait);
-    show(`<section><h2>Season Review</h2>
-      <div class="card">${statBars(state.stats)}<div class="chips">${eff.map((e) => `<span class="chip ${e.kind}">${esc(e.name)}</span>`).join("")}</div></div>
-      <div class="card"><h3>Your run</h3><p>${leanText}</p></div>
-      <div class="card"><h3>The data</h3><p class="big">${esc(S.referral.headline)}</p>
-        <p class="muted">${esc(S.referral.note)}</p><p class="quote">${esc(S.referral.jo)}</p></div>
-      <div class="card"><h3>Your season next to Matt's</h3>
-        <p class="muted">Not a grade.</p>
-        <table class="compare"><thead><tr><th></th><th>You</th><th>Matt</th></tr></thead><tbody>
-          ${Object.keys(S.statNames).map((k) => `<tr><th scope="row">${esc(S.statNames[k])}</th><td>${state.stats[k]}</td><td>${mt.stats[k]}</td></tr>`).join("")}
-        </tbody></table></div>
-      <div class="card"><h3>Scene by scene</h3><ul class="runlist">${picks.map((p) => `<li><b>${esc(p.title)}</b><br>You: ${esc(p.you)}<br>Matt: ${esc(p.matt)}${p.same ? ' <span class="chip">same</span>' : ""}</li>`).join("")}</ul>
-        <p class="muted">You chose the same path as Matt on ${picks.filter((p) => p.same).length} scenes. A different choice is not a worse one. These are the calls he made with what he knew then.</p></div>
-      ${traitList.length ? `<div class="card"><h3>What your traits did</h3><ul>${traitList.map((t) => `<li>${icon(t.id)} <b>${esc(t.note)}</b>: ${esc(S.statNames[t.stat])} +${t.amt}</li>`).join("")}</ul></div>` : ""}
-      <div class="card"><h3>Epiphanies</h3><ul>${state.epiphanies.map((e) => `<li><b>${esc(e.name)}</b>: ${esc(e.text)}</li>`).join("")}</ul></div>
-      <div class="card"><h3>All receipts (${state.receipts.length})</h3><ul>${state.receipts.map((r) => `<li><b>${esc(r.label)}</b>: ${esc(r.detail)} <small class="muted">(${esc(r.source)})</small></li>`).join("")}</ul></div>
-      <div class="card"><h3>Still not solved</h3><p>${esc(S.stillNotSolved)}</p></div>
-      <div class="card"><h3>Why I would come back</h3><p>${esc(S.whyReturn)}</p></div>
-      <div class="card prose">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</div>
-      <div class="stack"><button id="again" class="primary">Play again</button><button id="lin">Read it straight</button>${answersAvailable() ? '<button id="ans">The five answers</button>' : ""}</div></section>`);
-    revealOnScroll();
-    bind("again", title); bind("lin", () => linear()); bind("ans", answersScreen);
+  /* Reverberations: earlier choices that came back, as log cross-references. Mechanical only. */
+  function reverbHtml() {
+    const rv = E.reverberations(state, S);
+    if (!rv.length) return `<p class="muted">Nothing from earlier choices came back this run. A different run would have different echoes.</p>`;
+    return `<p class="muted">Where an earlier choice, or how you were running, changed something later.</p><ol class="reverb">${rv.map((g) => `<li>${g.from ? `<span class="from"><span class="when">${g.from.date ? "From " + esc(g.from.date) : "From"}</span> ${esc(g.from.title)}${g.from.text ? ": " + esc(g.from.text) : ""}</span>` : ""}${g.effects.map((x) => `<span class="to"><span class="when">${esc(x.date || "then")}</span> ${esc(x.title)}: ${esc(x.note)}</span>`).join("")}</li>`).join("")}</ol>`;
   }
 
-  function revealOnScroll() {
-    const calm = settings.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (calm || !("IntersectionObserver" in window)) return;   // content stays visible when we cannot animate
-    const cards = Array.from(main.querySelectorAll(".card")).slice(2);
-    cards.forEach((c) => c.classList.add("rv"));
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const at = cards.indexOf(e.target); cards.slice(0, at + 1).forEach((c) => { c.classList.add("in"); io.unobserve(c); }); } }), { rootMargin: "0px 0px -8% 0px" });
-    cards.forEach((c) => io.observe(c));
-    setTimeout(() => cards.forEach((c) => c.classList.add("in")), 4000);   // safety net
+  /* What changed since the last run, for entries the player chose in both runs. */
+  function sinceLastRun() {
+    const both = S.scenes.filter((sc) => state.done[sc.id] && !state.skipped[sc.id] && lastPick(sc));
+    if (!both.length) return "";
+    const diff = both.filter((sc) => state.done[sc.id] !== lastPick(sc).id);
+    return fold(`Since your last run on this device: ${diff.length} of ${both.length} different`, 0, diff.length ? `<ul class="runlist">${diff.map((sc) => `<li><b>${esc(sc.title)}</b><span class="pick"><span class="who">Last run</span> ${esc(lastPick(sc).label)}</span><span class="pick"><span class="who">This run</span> ${esc(sc.options.find((o) => o.id === state.done[sc.id]).label)}</span></li>`).join("")}</ul>` : "<p>The same choices both times.</p>");
+  }
+  const wrappedHtml = () => entry("Fall 2026, wrapped", `<dl class="nums">${S.wrapped.numbers.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>${S.wrapped.lines.map((t) => `<p>${esc(t)}</p>`).join("")}`);
+
+  function outsideScreen(back) {
+    show(sheet("Duty log", "Outside the hall", `<h1 class="entry-title">Outside the hall</h1><p class="muted">${esc(S.outside.intro)}</p>
+      ${S.outside.roles.map((r) => entry(r.name, `<p><b>${esc(r.role)}</b></p><p>${esc(r.did)}</p><p class="muted">${esc(r.met)}</p>`)).join("")}
+      <div class="page-actions"><button id="oback" class="primary">Back</button></div>`, { solo: true }));
+    bind("oback", back);
+  }
+
+  /* Season Review: the last pages of the log. One sheet, entries separated by rules. */
+  /* A closed row in the Season Review; opens in place. Printing opens them all. */
+  const fold = (label, n, inner) => `<details class="fold"><summary>${esc(label)}${n ? ` <span class="muted">(${n})</span>` : ""}</summary><div>${inner}</div></details>`;
+  window.addEventListener("beforeprint", () => document.querySelectorAll("details.fold").forEach((d) => { d.open = true; }));
+
+  function review() {
+    $("topbar").hidden = false;   // the reading pages hide it
+    const since = sinceLastRun();
+    saveRun(); saveProgress("review");
+    const lean = E.leaning(state);
+    const leanText = { people: "You leaned toward people.", systems: "You leaned toward systems.", tasks: "You leaned toward work.", balanced: "You split your time between people, work and systems." }[lean];
+    const mt = E.newState(S, state.profile); while (mt.idx < S.scenes.length) E.skipPhase(mt, S);
+    const chosen = S.scenes.filter((sc) => sc.kind === "choice" && state.done[sc.id]);
+    const picks = chosen.map((sc) => { const you = sc.options.find((o) => o.id === state.done[sc.id]), m = E.canonOption(sc, state); return { title: sc.title, you: you.label, matt: m.label, same: you.id === m.id }; });
+    const traitList = chosen.map((sc) => sc.options.find((o) => o.id === state.done[sc.id])).filter((o) => o && o.trait).map((o) => o.trait);
+    show(sheet("Duty log", "End-of-semester summary · Fall 2026", `<h2 class="entry-title">Season Review</h2>
+      ${entry("Your run", `<p>${leanText} Your numbers are next to Matt's. Not a grade.</p><table class="compare"><thead><tr><th></th><th><i class="mk you" aria-hidden="true"></i>You</th><th><i class="mk matt" aria-hidden="true"></i>Matt</th><td class="track" aria-hidden="true"></td></tr></thead><tbody>
+        ${Object.keys(S.statNames).map((k) => `<tr><th scope="row">${esc(S.statNames[k])}</th><td>${state.stats[k]}</td><td>${mt.stats[k]}</td><td class="track" aria-hidden="true"><span class="line"><i class="mk matt" style="left:${mt.stats[k]}%"></i><i class="mk you" style="left:${state.stats[k]}%"></i></span></td></tr>`).join("")}</tbody></table>`)}
+      ${wrappedHtml()}
+      ${entry("The data", `<p class="big">${esc(S.referral.headline)}</p>`)}
+      ${entry("Still not solved", `<p>${esc(S.stillNotSolved)}</p>`)}
+      ${entry("Why I would come back", `<p>${esc(S.whyReturn)}</p>`)}
+      <section class="entry closing">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</section>
+      <div class="page-actions">${answersAvailable() ? '<button id="ans" class="primary">The five answers</button>' : ""}<button id="lin">Read it straight</button><button id="out">Outside the hall</button><button id="again"${answersAvailable() ? "" : ' class="primary"'}>Play again</button></div>
+      ${entry("The full log", [
+        fold("Scene by scene", picks.length, `<ul class="runlist">${picks.map((p) => `<li${p.same ? ' class="same"' : ""}><b>${esc(p.title)}</b>${p.same ? `<span class="pick"><span class="who">You and Matt</span> ${esc(p.you)} <span class="stamp small">Same</span></span>` : `<span class="pick"><span class="who">You</span> ${esc(p.you)}</span><span class="pick"><span class="who">Matt</span> ${esc(p.matt)}</span>`}</li>`).join("")}</ul>
+        <p class="muted">You chose the same path as Matt on ${picks.filter((p) => p.same).length} scenes. A different choice is not a worse one. These are the calls he made with what he knew then.</p>`),
+        since,
+        fold("Choices that came back", 0, reverbHtml()),
+        traitList.length ? fold("What your traits did", traitList.length, `<ul class="plain">${traitList.map((t) => `<li>${icon(t.id)} <b>${esc(t.note)}</b>: ${esc(S.statNames[t.stat])} +${t.amt}</li>`).join("")}</ul>`) : "",
+        state.epiphanies.length ? fold("Epiphanies", state.epiphanies.length, `<ul class="plain cols">${state.epiphanies.map((e) => `<li><b>${esc(e.name)}</b><span class="sr-only">: </span>${esc(e.text)}</li>`).join("")}</ul>`) : "",
+        fold("Receipts", state.receipts.length, receiptNotes(state.receipts))
+      ].join(""))}`, { solo: true, cls: "summary page-turn", vitals: vitals(null, true) }));
+    bind("again", () => { clearProgress(); title(); }); bind("lin", () => linear(null, review)); bind("out", () => outsideScreen(review)); bind("ans", () => answersScreen(review));
   }
 
   /* ---------- linear read-through, no choices, same content ---------- */
-  function linear(anchor) {
+  /* back: where the reader came from, so a finished run is not lost. */
+  function linear(anchor, back) {
+    back = back || title;
     $("topbar").hidden = true;
-    const phases = S.phases.map((ph, pi) => `<h2 class="phase-banner">${esc(ph.name)}</h2>${S.scenes.filter((s) => s.phase === pi && !s.showIf).map((sc) => {
+    const phases = S.phases.map((ph, pi) => `<h2 class="phase-head" id="part-${pi}" tabindex="-1">${esc(ph.name)}</h2>${S.scenes.filter((s) => s.phase === pi && (s.draw != null || E.canonScenes(S).includes(s.id))).map((sc) => {
       const o = E.canonOption(sc);
-      return `<article class="card" id="scene-${sc.id}"><div class="scene-head"><h3>${esc(sc.title)}</h3><span class="date">${esc(sc.date)}</span></div>${promptChips(sc)}
-        <div class="prose">${sc.text.map((t) => `<p>${esc(t)}</p>`).join("")}${(o.canonResult || o.result) ? `<p><b>What Matt did:</b> ${esc(o.canonResult || o.result)}</p>` : ""}${S.why && S.why[sc.id + "." + o.id] ? `<p class="why"><b>Why:</b> ${esc(S.why[sc.id + "." + o.id])}</p>` : ""}</div>
-        ${sc.epiphany ? `<div class="epiphany"><b>${esc(sc.epiphany.name)}</b><br>${esc(sc.epiphany.text)}</div>` : ""}
+      return `<section class="entry" id="scene-${sc.id}"><h3 class="entry-label">${esc(sc.title)} · ${esc(sc.date)}</h3>${promptLine(sc)}
+        <div class="prose">${E.sceneText(null, sc).map((t) => `<p>${esc(t)}</p>`).join("")}${(sc.canonResult || o.result) ? `<p><b>What Matt did:</b> ${esc(sc.canonResult || o.result)}</p>` : ""}${S.why && S.why[sc.id + "." + o.id] ? `<p class="muted"><b>Why:</b> ${esc(S.why[sc.id + "." + o.id])}</p>` : ""}</div>
+        ${sc.epiphany ? `<div class="epiphany"><b>${esc(sc.epiphany.name)}</b>${esc(sc.epiphany.text)}</div>` : ""}
         ${sc.reveal ? `<div class="reveal"><div class="then">${esc(sc.reveal.then)}</div><div class="now">${esc(sc.reveal.now)}</div></div>` : ""}
         ${photoHtml(sc.photo)}${clipHtml(sc.clip)}
-        ${sc.receipts && sc.receipts.length ? `<ul>${sc.receipts.map((r) => `<li><b>${esc(r.label)}</b>: ${esc(r.detail)} <small class="muted">(${esc(r.source)})</small></li>`).join("")}</ul>` : ""}</article>`;
+        ${sc.receipts && sc.receipts.length ? receiptNotes(sc.receipts) : ""}</section>`;
     }).join("")}`).join("");
-    show(`<section><h1>Read it straight</h1><p class="muted">The whole season, no choices, in order.</p>${phases}
-      <div class="card"><h3>The data</h3><p class="big">${esc(S.referral.headline)}</p><p class="muted">${esc(S.referral.note)}</p><p class="quote">${esc(S.referral.jo)}</p></div>
-      <div class="card"><h3>Still not solved</h3><p>${esc(S.stillNotSolved)}</p></div>
-      <div class="card"><h3>Why I would come back</h3><p>${esc(S.whyReturn)}</p></div>
-      <div class="card">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</div>
-      <button id="back" class="primary">Back to title</button></section>`);
-    bind("back", title);
+    show(sheet("Duty log", "The whole season, in order", `<h1 class="entry-title">Read it straight</h1><p class="muted">The whole season, no choices, in order.</p><nav class="linkrow" aria-label="Jump to a part">${S.phases.map((ph, pi) => `<button data-part="${pi}">${esc(ph.name)}</button>`).join("")}</nav>${phases}
+      ${entry("The data", `<p class="big">${esc(S.referral.headline)}</p>`)}
+      ${wrappedHtml()}
+      ${entry("Still not solved", `<p>${esc(S.stillNotSolved)}</p>`)}
+      ${entry("Why I would come back", `<p>${esc(S.whyReturn)}</p>`)}
+      <section class="entry closing">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</section>
+      <div class="page-actions"><button id="back" class="primary">${back === title ? "Back to title" : "Back"}</button></div>`, { solo: true }));
+    bind("back", back);
+    main.querySelectorAll("[data-part]").forEach((b) => b.addEventListener("click", () => { const h = $("part-" + b.dataset.part); h.focus({ preventScroll: true }); h.scrollIntoView(); }));
     if (anchor) { const el = document.getElementById("scene-" + anchor); if (el) el.scrollIntoView(); }
   }
 
-  function answersScreen() {
+  /* One-page executive view: verified numbers, the five answers (clamped, full text one tap away), and the photos. */
+  function glanceScreen(back) {
     $("topbar").hidden = true;
-    const preview = ANSWERS.approved ? "" : `<div class="epiphany"><b>Preview only.</b> Not approved, so this page is hidden on the public build. Items marked draft are not final.</div>`;
-    show(`<section><h1>The five answers</h1><p class="muted">The five application prompts, answered in writing. The scenes behind each answer are linked.</p>${preview}
+    const g = S.glance || { numbers: [] };
+    const photos = S.scenes.filter((sc) => sc.photo && sc.photo.src).map((sc) => sc.photo);
+    show(sheet("Duty log", "At a glance", `<h1 class="entry-title">At a glance</h1><p class="muted">${esc(g.intro || "")}</p>
+      ${entry("By the numbers", `<dl class="nums">${g.numbers.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>`)}
+      ${entry("The five answers", `${(typeof ANSWERS !== "undefined" && ANSWERS.items ? ANSWERS.items : []).map((it) => `<article class="glance-ans"><h4>${it.n}. ${esc(it.title)}</h4><p class="clamp">${esc(it.text[0])}</p></article>`).join("")}<p><button id="gfull">Read the answers in full</button></p>`)}
+      ${photos.length ? entry("Photos", `<div class="glance-photos">${photos.map((p) => photoHtml(p)).join("")}</div>`) : ""}
+      <div class="page-actions"><button id="gback" class="primary">Back</button></div>`, { solo: true }));
+    bind("gfull", () => answersScreen(() => glanceScreen(back))); bind("gback", back);
+  }
+  function answersScreen(back) {
+    back = back || title;
+    $("topbar").hidden = true;
+    const preview = ANSWERS.approved ? "" : `<div class="epiphany"><b>Preview only</b>Not approved, so this page is hidden on the public build. Items marked draft are not final.</div>`;
+    show(sheet("Duty log", "The five answers", `<h1 class="entry-title">The five answers</h1><p class="muted">The five application prompts, answered in writing. The scenes behind each answer are linked.</p>${preview}
       ${ANSWERS.items.map((it) => {
         const scenes = S.scenes.filter((s) => (s.answers || []).includes(it.n));
-        return `<article class="card"><h2>${it.n}. ${esc(it.title)}</h2>${it.status === "draft" && !ANSWERS.approved ? `<p class="chip debuff">Draft</p>` : ""}
+        return `<section class="entry"><h2 class="answer-title">${it.n}. ${esc(it.title)}</h2>${it.status === "draft" && !ANSWERS.approved ? `<p class="prompt-note">Draft</p>` : ""}
           <div class="prose">${it.text.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
-          ${scenes.length ? `<p class="muted">In the game: ${scenes.map((s) => esc(s.title)).join(", ")}.</p><button class="goscene" data-scene="${scenes[0].id}">Read these scenes</button>` : ""}</article>`;
+          ${scenes.length ? `<p class="muted small">In the game: ${scenes.map((s) => esc(s.title)).join(", ")}.</p><button class="goscene" data-scene="${scenes[0].id}">Read these scenes</button>` : ""}</section>`;
       }).join("")}
-      <button id="back" class="primary">Back</button></section>`);
-    main.querySelectorAll(".goscene").forEach((b) => b.addEventListener("click", () => linear(b.dataset.scene)));
-    bind("back", title);
+      <div class="page-actions"><button id="back" class="primary">Back</button></div>`, { solo: true }));
+    main.querySelectorAll(".goscene").forEach((b) => b.addEventListener("click", () => linear(b.dataset.scene, () => answersScreen(back))));
+    bind("back", back);
   }
 
   function settingsScreen(back) {
-    show(`<section><h2>Settings</h2>
-      <div class="settings-row"><span>Larger text</span><button id="sSize">${settings.size === "large" ? "On" : "Off"}</button></div>
-      <div class="settings-row"><span>Color theme</span><button id="sTheme">${settings.theme === "light" ? "Light" : settings.theme === "dark" ? "Dark" : "Match device"}</button></div>
-      <div class="settings-row"><span>Reduce motion</span><button id="sMotion">${settings.motion === "reduce" ? "On" : "Off"}</button></div>
-      <div class="settings-row"><span>Show which prompt each scene answers</span><button id="sTags">${S.promptTagsOff ? "Off" : "On"}</button></div>
-      <p><button id="sBack" class="primary">Back</button></p></section>`);
+    const kept = readRun() || readProgress();
+    show(sheet("Duty log", "Settings", `<h2 class="entry-title">Settings</h2>
+      <div class="settings-row"><span>Larger text</span><button id="sSize" aria-label="Larger text: ${settings.size === "large" ? "On" : "Off"}">${settings.size === "large" ? "On" : "Off"}</button></div>
+      <div class="settings-row"><span>Color theme</span><button id="sTheme" aria-label="Color theme: ${settings.theme === "light" ? "Light" : settings.theme === "dark" ? "Dark" : "Match device"}">${settings.theme === "light" ? "Light" : settings.theme === "dark" ? "Dark" : "Match device"}</button></div>
+      <div class="settings-row"><span>Reduce motion</span><button id="sMotion" aria-label="Reduce motion: ${settings.motion === "reduce" ? "On" : "Off"}">${settings.motion === "reduce" ? "On" : "Off"}</button></div>
+      <div class="settings-row"><span>Show which prompt each scene answers</span><button id="sTags" aria-label="Show which prompt each scene answers: ${S.promptTagsOff ? "Off" : "On"}">${S.promptTagsOff ? "Off" : "On"}</button></div>
+      <div class="settings-row"><span>Saved run <span class="muted small">Your last choices stay on this device. Nothing is sent.</span></span><button id="sClear" aria-label="Saved run: ${kept ? "Clear" : "None"}"${kept ? "" : " disabled"}>${kept ? "Clear" : "None"}</button></div>
+      <div class="page-actions"><button id="sBack" class="primary">Back</button></div>`, { solo: true }));
     bind("sSize", () => { settings.size = settings.size === "large" ? "normal" : "large"; saveSettings(); settingsScreen(back); });
     bind("sTheme", () => { settings.theme = settings.theme === "auto" ? "light" : settings.theme === "light" ? "dark" : "auto"; saveSettings(); settingsScreen(back); });
     bind("sMotion", () => { settings.motion = settings.motion === "reduce" ? "auto" : "reduce"; saveSettings(); settingsScreen(back); });
-    bind("sTags", () => { S.promptTagsOff = !S.promptTagsOff; settingsScreen(back); });
+    bind("sTags", () => { settings.tagsOff = !settings.tagsOff; saveSettings(); settingsScreen(back); });
+    bind("sClear", () => { clearRun(); clearProgress(); settingsScreen(back); });
     bind("sBack", back);
   }
 
   function credits() {
-    show(`<section><h2>Credits</h2><div class="card prose"><p>Story, choices and the real fall: Matt Hang.</p><p>Thanks to the RAs, CDs and residents who were around for all of it.</p></div><button class="primary" id="b">Back</button></section>`);
+    show(sheet("Duty log", "Credits", `<h2 class="entry-title">Credits</h2><p>Story, choices and the real fall: Matt Hang.</p><p>Thanks to the RAs, CDs and residents who were around for all of it.</p>
+      <p class="muted small">Type: Georgia and Helvetica, from the approved alternative fonts in the Florida Southern College brand guide. Colors from the same guide. Student project, not an official FSC site.</p>
+      <p class="muted small">Build ${typeof GAME_VERSION !== "undefined" ? esc(GAME_VERSION.id) : "unknown"}</p>
+      <div class="page-actions"><button class="primary" id="b">Back</button></div>`, { solo: true }));
     bind("b", title);
   }
 
-  /* ---------- receipts drawer ---------- */
+  /* ---------- receipts: a page you flip to, not an overlay. The page you left is kept and put back as it was. ---------- */
+  let stash = null;   // { nodes, cls, y, focus } while the receipts page is open
   function updateReceiptCount() { $("receiptCount").textContent = state ? state.receipts.length : 0; }
-  function openDrawer() {
+  function openReceipts() {
+    if (stash) return closeReceipts();
     const list = state ? state.receipts : [];
-    $("receiptList").innerHTML = list.length ? list.map((r) => `<li><b>${esc(r.label)}</b>${esc(r.detail)}<br><small>Source: ${esc(r.source)}</small></li>`).join("") : `<li class="muted">Nothing unlocked yet. Receipts appear as you play.</li>`;
-    lastFocus = document.activeElement; syncDisplayButtons(); $("drawer").hidden = false; $("closeDrawer").focus();
+    stash = park();
+    const tmp = document.createElement("div");
+    tmp.innerHTML = sheet("Receipts", list.length + " filed", `<h2 class="entry-title">Receipts</h2><p class="muted">The real numbers behind the story.</p>
+      ${list.length ? receiptNotes(list) : `<p class="muted">Nothing filed yet. Receipts appear as you play.</p>`}
+      ${entry("Display", `<div class="settings-row"><span>Larger text</span><button id="dSize"></button></div><div class="settings-row"><span>Reduce motion</span><button id="dMotion"></button></div>`)}
+      <div class="page-actions"><button class="primary" id="rcBack">Back to the log</button></div>`, { solo: true });
+    main.className = ""; main.replaceChildren(...tmp.childNodes); window.scrollTo(0, 0); main.focus({ preventScroll: true });
+    syncDisplayButtons();
+    bind("rcBack", closeReceipts);
+    $("dSize").addEventListener("click", () => { settings.size = settings.size === "large" ? "normal" : "large"; saveSettings(); syncDisplayButtons(); });
+    $("dMotion").addEventListener("click", () => { settings.motion = settings.motion === "reduce" ? "auto" : "reduce"; saveSettings(); syncDisplayButtons(); });
+    const sr = $("sr"); if (sr) { sr.textContent = ""; setTimeout(() => { sr.textContent = "Receipts"; }, 50); }
   }
-  let lastFocus = null;
-  function closeDrawer() { const was = !$("drawer").hidden; $("drawer").hidden = true; if (was && lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} lastFocus = null; } }
-  $("btnReceipts").addEventListener("click", () => ($("drawer").hidden ? openDrawer() : closeDrawer()));
-  $("closeDrawer").addEventListener("click", closeDrawer);
-  function syncDisplayButtons() { $("dSize").textContent = settings.size === "large" ? "On" : "Off"; $("dMotion").textContent = settings.motion === "reduce" ? "On" : "Off"; }
-  $("dSize").addEventListener("click", () => { settings.size = settings.size === "large" ? "normal" : "large"; saveSettings(); syncDisplayButtons(); });
-  $("dMotion").addEventListener("click", () => { settings.motion = settings.motion === "reduce" ? "auto" : "reduce"; saveSettings(); syncDisplayButtons(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+  function closeReceipts() {
+    if (!stash) return;
+    const st = stash; stash = null; putBack(st);
+  }
+  /* The page on screen, kept whole (buttons still work), and the way to put it back exactly as it was. */
+  const park = () => ({ nodes: Array.from(main.childNodes), cls: main.className, y: window.scrollY, focus: document.activeElement });
+  function putBack(st) {
+    $("topbar").hidden = false;
+    main.className = st.cls; main.replaceChildren(...st.nodes); window.scrollTo(0, st.y);
+    if (st.focus && st.focus.focus && document.contains(st.focus)) { try { st.focus.focus({ preventScroll: true }); } catch (e) {} } else main.focus({ preventScroll: true });
+  }
+  function syncDisplayButtons() { const a = $("dSize"), b = $("dMotion"); if (a) { a.textContent = settings.size === "large" ? "On" : "Off"; a.setAttribute("aria-label", "Larger text: " + a.textContent); } if (b) { b.textContent = settings.motion === "reduce" ? "On" : "Off"; b.setAttribute("aria-label", "Reduce motion: " + b.textContent); } }
+  $("btnReceipts").addEventListener("click", openReceipts);
+  $("btnGlance").hidden = !answersAvailable();
+  $("btnGlance").addEventListener("click", () => { closeReceipts(); const st = park(); glanceScreen(() => putBack(st)); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeReceipts(); });
 
   loadSettings();
   title();
