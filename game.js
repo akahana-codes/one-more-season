@@ -87,7 +87,7 @@
       <div class="cover">
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
-      <p class="subtitle">${esc(S.subtitle)}</p>
+      <p class="subtitle">${esc(S.subtitle)} <span class="byline">by ${esc(S.byline)}</span></p>
       <p class="lede">${esc(S.lede)}</p>
       <p class="meta">Three parts, ${E.runLength(S).min} to ${E.runLength(S).max} short scenes, depending on your choices. About 15 minutes to play.${answersAvailable() ? " In a hurry? At a glance takes about 3." : ""} No score, no login.</p>
       <div class="menu">
@@ -183,7 +183,6 @@
     if (!sc) return review();
     E.markSeen(state, sc); saveProgress("scene");
     const pr = E.phaseProgress(state, S);
-    const of = pr.min === pr.max ? String(pr.max) : pr.max - pr.min === 1 ? pr.min + " or " + pr.max : pr.min + " to " + pr.max;
     const note = S.promptTagsOff || !(sc.answers || []).length ? "" : `<div class="block"><span class="note-label">Answers prompt</span><p class="prompt-note">${(sc.answers || []).map((n) => esc(S.promptNames[n])).join(" / ")}</p></div>`;
     const costs = sc.options.some((o) => E.optionInfo(state, sc, o).hours > 0);   // free choices say so only next to ones that cost
     const opts = sc.options.map((o, i) => {
@@ -192,12 +191,13 @@
       const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}, ${over > 0 ? `borrows ${over} from yourself` : "leaves " + -over}` : costs ? "No Hours" : "");
       return `<button data-i="${i}"${inf.locked ? ' disabled aria-disabled="true"' : ""}><span class="box" aria-hidden="true">${icon("trust")}</span><span><span class="opt-label">${esc(o.label)}</span>${meta ? `<span class="opt-meta">${esc(meta)}</span>` : ""}</span></button>`;
     }).join("");
-    show(`<article class="log-page">${logTop("Duty log", "Entry " + pr.pos + " of " + of)}${vitals()}
+    const beat = sc.kind === "beat";   // nothing to decide: a plain button, no box to initial
+    show(`<article class="log-page">${logTop("Duty log", "Part " + (sc.phase + 1) + " \u00b7 Entry " + pr.pos)}${vitals()}
       <aside class="margin before" aria-label="Margin">${dateMark(sc.date)}${note}</aside>
       <div class="log-body"><h2 class="entry-title">${esc(sc.title)}</h2>
         <div class="spread${sc.photo && sc.photo.src ? " has-photo" : ""}"><div class="spread-main">
         <div class="prose ruled">${E.sceneText(state, sc).map((t) => `<p>${esc(t)}</p>`).join("")}${clipHtml(sc.clip)}</div>
-        <div class="options">${opts}</div>
+        <div class="options${beat ? " go-on" : ""}">${beat ? `<button class="primary" data-i="0">${esc(sc.options[0].label)}</button>` : opts}</div>
         ${sc.kind === "choice" ? `<div class="skipbar"><button class="ghost" id="skip">What did Matt do? (skip to next part)</button></div>` : ""}</div>
         ${photoHtml(sc.photo)}</div></div></article>`, sc.quiet ? "quiet-scene" : "");
     main.querySelectorAll(".options button").forEach((b) => b.addEventListener("click", () => choose(sc, sc.options[+b.dataset.i])));
@@ -210,16 +210,19 @@
     const ahead = JSON.parse(JSON.stringify(state)), to = E.advance(ahead, S);   // the choice is made: Continue opens the entry after it
     saveProgress(to.finished ? "review" : to.phaseChanged ? "part" : "scene", ahead);
     updateReceiptCount();
+    const said = opt.result || (sc.kind === "beat" && !sc.photo ? E.sceneText(state, sc).slice(-1)[0] : "");   // no result and no photo: carry the scene's last line, so the page is not empty
     const matts = E.canonOption(sc, state) === opt;   // Matt's initials go only on what Matt did
     const whyText = S.why && S.why[sc.id + "." + opt.id];
     const ledger = res.notes.map((n) => { const m = /^(.*?)\s([+-]\d+)$/.exec(n); return m ? `<li><span>${esc(m[1])}</span><span>${m[2].replace("-", "−")}</span></li>` : `<li><span>${esc(n)}</span></li>`; }).join("");
     show(`<article class="log-page result-page">${logTop("Duty log", sc.date)}${vitals(prev, false, before)}
       <div class="log-body"><h2 class="entry-title">${esc(sc.title)}</h2>
-        <div class="chosen"><span class="box" aria-hidden="true">${matts ? "MH" : icon("trust")}</span><span class="what">${esc(opt.label)}</span>${matts ? '<span class="stamp">Initialed</span>' : ""}</div>
-        ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p></div>` : ""}
+        <div class="spread${sc.photo && sc.photo.src ? " has-photo" : ""}"><div class="spread-main">
+        ${sc.kind === "beat" ? "" : `<div class="chosen"><span class="box" aria-hidden="true">${matts ? "MH" : icon("trust")}</span><span class="what">${esc(opt.label)}</span>${matts ? '<span class="stamp">Initialed</span>' : ""}</div>`}
+        ${said ? `<div class="result"><p>${esc(said)}</p></div>` : ""}
         ${sc.reveal ? `<div class="reveal"><div class="then">${esc(sc.reveal.then)}</div><div class="now">${esc(sc.reveal.now)}</div></div>` : ""}
         <div class="page-actions"><button class="primary" id="next">Next entry</button></div>
         ${sc.receipts && sc.receipts.length ? `<div class="filed"><span class="muted small">Receipts filed: ${sc.receipts.map((r) => esc(r.label)).join(", ")}.</span> <button class="textlink" id="rcOpen">Open Receipts to read them</button></div>` : ""}</div>
+        ${photoHtml(sc.photo)}</div></div>
       <aside class="margin after" aria-label="Notes in the margin">
         ${dateMark(sc.date, "wide-only")}
         ${ledger ? `<div class="block"><span class="note-label">Ledger</span><ul class="ledger">${ledger}</ul></div>` : ""}
@@ -228,7 +231,7 @@
         ${was ? `<div class="block echo"><span class="note-label">Last run</span><p>${was.id === opt.id ? "The same choice." : esc(was.label)}</p></div>` : ""}
         ${E.earns(state, sc, opt) ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b>${esc(sc.epiphany.text)}</div>` : ""}
         ${sc.m && opt.id === E.canonOption(sc, state).id ? `<p class="mnote block">\u201c${esc(sc.m)}\u201d <span>M.</span></p>` : ""}</aside></article>`, sc.quiet ? "quiet-scene" : "");
-    setTimeout(() => { const sr = $("sr"); if (sr) sr.textContent = sc.title + ". You chose: " + opt.label + ". " + (opt.result || ""); }, 60);   // the title alone would repeat what was just read
+    setTimeout(() => { const sr = $("sr"); if (sr) sr.textContent = sc.title + ". " + (sc.kind === "beat" ? "" : "You chose: " + opt.label + ". ") + (opt.result || ""); }, 60);   // the title alone would repeat what was just read
     bind("rcOpen", openReceipts);
     bind("next", () => { const a = E.advance(state, S); if (a.finished) review(); else if (a.phaseChanged) phaseBanner(); else scene(); });
   }
@@ -334,13 +337,22 @@
   }
 
   /* One-page executive view: verified numbers, the five answers (clamped, full text one tap away), and the photos. */
+  /* Whole sentences from the start of an answer, up to about 230 characters: a preview never stops mid-word. */
+  function opening(t) {
+    let out = "";
+    for (const x of String(t).match(/[^.!?]+[.!?]+\s*/g) || [String(t)]) { if (out && (out + x).trim().length > 230) break; out += x; }
+    return out.trim();
+  }
+  const numsHtml = (list) => `<dl class="nums">${list.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>`;
+
   function glanceScreen(back) {
     $("topbar").hidden = true;
     const g = S.glance || { numbers: [] };
     const photos = S.scenes.filter((sc) => sc.photo && sc.photo.src).map((sc) => sc.photo);
     show(sheet("Duty log", "At a glance", `<h1 class="entry-title">At a glance</h1><p class="muted">${esc(g.intro || "")}</p>
-      ${entry("By the numbers", `<dl class="nums">${g.numbers.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>${g.note ? `<p>${esc(g.note)}</p>` : ""}`)}
-      ${entry("The five answers", `${(typeof ANSWERS !== "undefined" && ANSWERS.items ? ANSWERS.items : []).map((it) => `<article class="glance-ans"><h4>${it.n}. ${esc(it.title)}</h4><p class="clamp">${esc(it.text[0])}</p></article>`).join("")}<p><button id="gfull">Read the answers in full</button></p>`)}
+      ${entry("My numbers", numsHtml(S.wrapped.numbers))}
+      ${entry("With the team", `${numsHtml(g.numbers)}${g.note ? `<p>${esc(g.note)}</p>` : ""}`)}
+      ${entry("The five answers", `${(typeof ANSWERS !== "undefined" && ANSWERS.items ? ANSWERS.items : []).map((it) => `<article class="glance-ans"><h4>${it.n}. ${esc(it.title)}</h4><p>${esc(opening(it.text[0]))}</p></article>`).join("")}<p><button id="gfull">Read the answers in full</button></p>`)}
       ${photos.length ? entry("Photos", `<div class="glance-photos">${photos.map((p) => photoHtml(p)).join("")}</div>`) : ""}
       <div class="page-actions"><button id="gback" class="primary">Back</button></div>`, { solo: true, back: "gback" }));
     bind("gfull", () => answersScreen(() => glanceScreen(back))); bind("gback", back);

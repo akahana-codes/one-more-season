@@ -1,4 +1,4 @@
-/* ONE MORE SEASON: duty-log stylesheet (build 0.13.0-dl.29).
+/* ONE MORE SEASON: duty-log stylesheet (build 0.13.0-dl.30).
    Palette: Florida Southern brand guide v2.11 values (exact), plus derived values marked DERIVED. No FSC logo, seal or Chapel mark. Student project, not an official FSC site.
    Type: Georgia (reading voice) and Helvetica/Arial (record voice: labels, dates, numbers, stamps). Both are on the guide's approved alternatives list (p. 16). No web fonts.
 
@@ -218,6 +218,13 @@ figure.screen figcaption a{display:inline-block;padding:.45rem 0;color:var(--lin
   .has-photo .options{margin-top:var(--s5)}
   .has-photo>figure{margin:var(--s2) 0 0}
 }
+/* nothing to decide: one plain button */
+.options.go-on{border-top:0}
+.options.go-on button{display:inline-block;width:auto;align-self:flex-start;text-align:center;border:1px solid var(--accent);border-radius:var(--r);background:var(--accent);color:var(--on-accent);padding:.65rem 1.5rem;font-size:.95rem}
+.options.go-on button:hover:not([disabled]),.options.go-on button:focus-visible{box-shadow:none;background:var(--accent-press);border-color:var(--accent-press)}
+/* the photo stays beside the result on a laptop; on small screens it was just seen, so Next entry comes first */
+@media (max-width:999px){.result-page .has-photo>figure{display:none} .result-page .spread.has-photo,.result-page .has-photo .spread-main{display:block}}
+.byline{white-space:nowrap}
 /* the date, written large in the margin */
 .datemark .day{display:block;font-family:var(--font-label);font-weight:700;font-size:3.1rem;line-height:.95;letter-spacing:-.025em;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .datemark .day.word{font-family:var(--font-head);font-size:1.7rem;line-height:1.1;letter-spacing:-.015em}
@@ -228,6 +235,7 @@ figure.screen figcaption a{display:inline-block;padding:.45rem 0;color:var(--lin
   .datemark .day{font-size:2.3rem} .datemark .day.word{font-size:1.4rem}
   .datemark.wide-only{display:none}
   .margin{position:relative}
+  .margin.after{padding-bottom:var(--s5)}
   .margin:not(:empty)::before{content:"";position:absolute;left:var(--s3);top:0;bottom:0;width:1px;background:var(--margin-rule)}
 }
 .glance-photos figure,.title-photo{max-width:none}
@@ -330,7 +338,7 @@ table.compare td{font-family:var(--font-label);font-weight:700}
 .glance-ans{padding:0 0 var(--s5)}
 .solo .epiphany{max-width:29rem;margin-top:var(--s4)}
 .glance-ans h4{margin:0 0 var(--s1);font-size:1.05rem}
-.glance-ans .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--text-soft)}
+.glance-ans p{margin:0;color:var(--text-soft)}
 .glance-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:var(--s5) var(--s4)}
 .glance-photos figure{margin:0}
 .glance-photos img{aspect-ratio:4/3;object-fit:cover}

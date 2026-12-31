@@ -2,6 +2,7 @@ const STORY = {
   title: "ONE MORE SEASON",
   subtitle: "A reapplication",
   lede: "My fall as a Head RA, in about 20 short scenes, with the records behind them.",
+  byline: "Matt Hang",
   cover: { src: "assets/photos/GroupPhoto_JRS_2627.jpg", alt: "The JR-S staff in matching light blue Residence Life shirts, posed together in rows", caption: "The JR-S staff, 2026 to 2027." },
   waysThrough: "89 million",   /* checked by tools/count-ways.js */
   start: { trust: 50, community: 50, capacity: 70 },
@@ -141,7 +142,7 @@ const STORY = {
     },
     {
       id: "rush", phase: 1, kind: "beat", title: "Fall Rush", date: "Sept 14\u201319", answers: [4],
-      text: ["Fall Rush. You're on the IFC exec board, so this week is yours too.", "Kickoff on Monday, two chapter socials a night from Tuesday to Friday, and Bid Day on Saturday. The gym waits until it's over."],
+      text: ["You're on the IFC exec board, so this week is yours too.", "Kickoff on Monday, two chapter socials a night from Tuesday to Friday, and Bid Day on Saturday. The gym waits until it's over."],
       photo: { src: "assets/photos/Sep3GrillingGreeks.jpg", alt: "Members of the Panhellenic and Interfraternity councils standing under a tent behind an IFC table", caption: "Grilling Greeks, Sept 3, before Rush." },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { capacity: -6 }, tag: "task", canon: true, result: "The week takes it out of you." }],
       receipts: [{ label: "Fall Rush", detail: "IFC exec board for informal recruitment week: Monday kickoff, evening socials Tuesday to Friday, Bid Day on Saturday.", source: "IFC exec schedule" }]
