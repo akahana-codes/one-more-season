@@ -8,9 +8,18 @@
       idx: 0, hours: story.phases[story.scenes[0].phase].hours,
       stats: Object.assign({}, story.start),
       tags: { people: 0, task: 0, system: 0 },
-      epiphanies: [], receipts: [], done: {}, flags: {}, budgetNote: "", flagOrigin: {}, echoes: [], perks: {}   // perks: earned with an epiphany, used once by the next choice that fits
+      epiphanies: [], receipts: [], done: {}, flags: {}, budgetNote: "", flagOrigin: {}, echoes: [], perks: {}, given: 0, borrowed: 0, kept: {},   // Hours: spent on choices, spent beyond what was there, and left over at the end of each part
+      // perks: earned with an epiphany, used once by the next choice that fits
     };
   }
+
+  const KEPT_CAPACITY = 2;   // an Hour kept for yourself gives this much Capacity back
+  /* The end of a part: Hours not spent are time for yourself. Runs before the next part's Hours are set. */
+  function closePart(state, phase) {
+    const n = state.hours; state.kept[phase] = n; state.hours = 0;
+    if (n > 0) state.stats.capacity = clamp(state.stats.capacity + n * KEPT_CAPACITY);
+  }
+  const keptTotal = (state) => Object.keys(state.kept).reduce((a, k) => a + state.kept[k], 0);
 
   function currentScene(state, story) { return story.scenes[state.idx] || null; }
 
@@ -67,10 +76,12 @@
     const info = optionInfo(state, scene, opt);
     const cost = info.hours;
     if (cost > 0) {
+      state.given += cost;
       if (state.hours < cost) {
         const deficit = cost - state.hours, hit = Math.min(12, Math.max(3, 3 * deficit));   // the more you overspend, the more it costs
         state.stats.capacity = clamp(state.stats.capacity - hit);
-        notes.push("Out of Hours by " + deficit + ": Capacity -" + hit);
+        state.borrowed += deficit;
+        notes.push("Borrowed " + deficit + (deficit > 1 ? " Hours" : " Hour") + " from yourself: Capacity -" + hit);
         state.hours = 0;
       } else {
         state.hours -= cost;
@@ -168,6 +179,7 @@
     while (story.scenes[state.idx] && !isActive(state, story.scenes[state.idx])) state.idx += 1;
     const next = story.scenes[state.idx];
     let phaseChanged = false;
+    if (!next || next.phase !== prev.phase) closePart(state, prev.phase);
     if (next && next.phase !== prev.phase) {
       const b = phaseBudget(state, story, next.phase); state.hours = b.hours; state.budgetNote = b.note;
       if (b.note) state.echoes.push({ kind: "carry", scene: prev.id, phase: next.phase, note: b.note });
@@ -188,6 +200,7 @@
       summaries.push({ scene: sc, opt, notes: res.notes });
       state.idx += 1;
     }
+    closePart(state, phase);   // Hours left at the end of the part are kept, the same as when the part is played
     if (state.idx < story.scenes.length) { const b = phaseBudget(state, story, story.scenes[state.idx].phase); state.hours = b.hours; state.budgetNote = b.note; if (b.note) state.echoes.push({ kind: "carry", scene: story.scenes[state.idx - 1].id, phase: story.scenes[state.idx].phase, note: b.note }); }
     return summaries;
   }
@@ -232,6 +245,6 @@
     return "balanced";
   }
 
-  root.Engine = { earns, runLength, profileOf, markSeen, reverberations, cond, sceneText, phaseProgress, canonScenes, isActive, optionInfo, phaseBudget, newState, currentScene, applyOption, canonOption, statusEffects, advance, skipPhase, leaning, clamp };
+  root.Engine = { keptTotal, KEPT_CAPACITY, earns, runLength, profileOf, markSeen, reverberations, cond, sceneText, phaseProgress, canonScenes, isActive, optionInfo, phaseBudget, newState, currentScene, applyOption, canonOption, statusEffects, advance, skipPhase, leaning, clamp };
   if (typeof module !== "undefined") module.exports = root.Engine;
 })(typeof window !== "undefined" ? window : globalThis);

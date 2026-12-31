@@ -1,12 +1,13 @@
-/* ONE MORE SEASON: duty-log stylesheet (build 0.13.0-dl.9).
+/* ONE MORE SEASON: duty-log stylesheet (build 0.13.0-dl.29).
    Palette: Florida Southern brand guide v2.11 values (exact), plus derived values marked DERIVED. No FSC logo, seal or Chapel mark. Student project, not an official FSC site.
    Type: Georgia (reading voice) and Helvetica/Arial (record voice: labels, dates, numbers, stamps). Both are on the guide's approved alternatives list (p. 16). No web fonts.
 
    The system, in one paragraph. Every screen is one page of a logbook. A page has exactly three kinds of line:
    the heavy rule under the page header (2px ink), the red notebook margin rule (1px), and hairlines between entries (1px soft).
    Nothing else gets a border: notes in the margin are set apart by their label and their voice, not by boxes or colored bars.
-   Red is for actions and the margin rule only. Numbers are in the record voice. One tilt rule for photos (-1.5deg, toward the spine).
-   Motion whitelist: stamp, ink fade, page turn.
+   Red is for actions and the margin rule only. Numbers are in the record voice. One tilt rule for photos of people (-1.5deg, toward the spine); screenshots sit straight.
+   Small capitals are for stats, dates and the title kicker only. Every other label is sentence case. Every page has the same outer width.
+   Motion whitelist: stamp, ink fade, page turn, Hours just spent. All under 200 ms, linear or stepped; none on the text being read except one short fade on a new result.
    Red pages: the cover board on the title and the part dividers are the only large red areas. They are the book's cloth and its tabs.
    Previous look: game/style.css (live) and game/.snapshots/. */
 
@@ -29,7 +30,7 @@
   /* space: one scale, used everywhere */
   --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s5:1.5rem; --s6:2rem; --s7:3rem; --s8:4.5rem;
   /* shape */
-  --r:2px; --tap:2.75rem; --margin-w:13rem; --measure:34rem;
+  --r:2px; --tap:2.75rem; --margin-w:13rem; --measure:30rem;   /* about 75 characters of reading text */
 }
 :root[data-theme="dark"]{
   --bg:#1f150e; --surface:#33241a; --sheet:#2a1d13; --rule:#43321f; --rule-strong:#6f5a40;
@@ -63,8 +64,14 @@ h1{font-size:2.4rem} h2{font-size:1.75rem} h3{font-size:1.2rem}
 p{margin:0 0 var(--s3);max-width:var(--measure)}
 .muted{color:var(--text-soft)}
 .small{font-size:.875rem}
-/* the record voice: every label in the game uses exactly this */
-.label,.note-label,.entry-label,.log-top,.tagline,.week-label,.vitals dt,table.compare thead th{font-family:var(--font-label);font-weight:400;font-size:.67rem;line-height:1.35;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
+/* the record voice in small capitals: stats, dates and the title kicker only */
+.label,.tagline,.week-label,.vitals dt,.datemark .note-label{font-family:var(--font-label);font-weight:400;font-size:.67rem;line-height:1.35;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
+
+/* every other label: same face, sentence case, a size up */
+.note-label,.log-top,table.compare thead th{font-family:var(--font-label);font-weight:700;font-size:.78rem;line-height:1.35;color:var(--text-soft)}
+.log-top{font-weight:400}
+.datemark .note-label{font-weight:400}
+.entry-label{font-family:var(--font-head);font-weight:700;font-size:1.1rem;line-height:1.3;letter-spacing:-.005em}
 
 /* ---- top bar: a running head ---- */
 header#topbar[hidden]{display:none}
@@ -76,9 +83,9 @@ header#topbar{display:flex;justify-content:space-between;align-items:center;flex
 button{font:inherit;font-size:.95rem;cursor:pointer;border-radius:var(--r);border:1px solid var(--line);background:transparent;color:var(--text);padding:.6rem 1.1rem;min-height:var(--tap);transition:background-color .12s linear,border-color .12s linear,color .12s linear}
 button:hover{border-color:var(--text)}
 button:active:not([disabled]){transform:translateY(1px)}
-button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-family:var(--font-label);font-weight:700;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;padding:.75rem 1.6rem}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-family:var(--font-label);font-weight:700;font-size:.95rem;padding:.65rem 1.5rem}
 button.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
-button.ghost{background:transparent;border-color:transparent;color:var(--link);padding:.3rem .5rem;font-family:var(--font-label);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
+button.ghost{background:transparent;border-color:transparent;color:var(--link);padding:.3rem .5rem;font-family:var(--font-label);font-size:.8rem}
 button.ghost:hover{border-color:transparent;text-decoration:underline;text-underline-offset:.3em}
 button[disabled]{opacity:.5;cursor:not-allowed}
 .stack{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3)}
@@ -87,8 +94,12 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 /* ---- the page ---- */
 .log-page{display:grid;grid-template-columns:minmax(0,1fr);background:var(--sheet);border:1px solid var(--line-soft);border-radius:var(--r);position:relative;margin:0 0 var(--s6);box-shadow:5px 5px 0 -1px var(--bg),5px 5px 0 0 var(--line-soft)}
 .log-top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);flex-wrap:wrap;padding:var(--s4) var(--s5) var(--s2);border-bottom:2px solid var(--text);color:var(--text)}
-.log-top .log-date{letter-spacing:.06em;text-transform:none;font-size:.72rem;color:var(--text-soft);font-variant-numeric:tabular-nums}
+.log-top .log-date{font-size:.78rem;color:var(--text-soft);font-variant-numeric:tabular-nums}
 
+/* long reading pages: the header, with Back in it, stays on screen */
+.log-top.stays{position:sticky;top:0;z-index:5;background:var(--sheet);align-items:center;padding-top:var(--s1);padding-bottom:var(--s1)}
+.topback{min-height:var(--tap);margin-left:-.5rem}
+.phase-head,.solo .entry{scroll-margin-top:4rem}
 /* vitals: a status strip, numbers in the record voice. Only "low" gets color. */
 .vitals{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);padding:var(--s3) var(--s5);border-bottom:1px solid var(--line-soft);font-family:var(--font-label)}
 .vitals dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4);margin:0;align-items:end}
@@ -140,7 +151,7 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .options button{display:grid;grid-template-columns:1.6rem 1fr;column-gap:var(--s3);align-items:start;text-align:left;width:100%;background:transparent;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;padding:var(--s3) var(--s2) var(--s3) 0;min-height:var(--tap);font-size:1rem}
 .options button .box{display:grid;place-items:center;width:1.6rem;height:1.6rem;margin-top:.05rem;border:1px solid var(--line);background:var(--sheet);font-family:var(--font-label);font-size:.67rem;font-weight:700;letter-spacing:.04em;color:transparent;transition:border-color .12s linear,color .12s linear}
 .options button:hover:not([disabled]) .box,.options button:focus-visible .box{color:var(--link);border-color:var(--link)}
-.options button:hover:not([disabled]){background:transparent}
+.options button:hover:not([disabled]),.options button:focus-visible{background:var(--surface);box-shadow:calc(0rem - var(--s2)) 0 0 var(--surface)}
 .options button:hover:not([disabled]) .opt-label{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.22em}
 .opt-label{display:block;font-size:1.04rem;line-height:1.4}
 .opt-meta{display:block;font-family:var(--font-label);font-size:.68rem;letter-spacing:.04em;color:var(--text-faint);margin-top:.25rem}
@@ -156,14 +167,14 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .stamp.small{font-size:.67rem;padding:.05rem .3rem;margin-left:var(--s2);animation:none;transform:rotate(-3deg)}
 :root[data-theme="dark"] .stamp{color:var(--link);border-color:var(--link)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stamp{color:var(--link);border-color:var(--link)}}
-@keyframes stamp{from{transform:rotate(-4deg) scale(1.9);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
-.result{margin:0 0 var(--s5);font-size:1.28rem;line-height:1.5;max-width:var(--measure);animation:ink .3s linear both}
+@keyframes stamp{from{transform:rotate(-4deg) scale(1.25);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+.result{margin:0 0 var(--s5);font-size:1.28rem;line-height:1.5;max-width:34rem;animation:ink .18s linear both}
 .result p{max-width:none;margin:0}
 @keyframes ink{from{opacity:0}to{opacity:1}}
 /* then / now: two short records, labelled, no colored bars */
-.reveal{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);margin:0 0 var(--s5);max-width:var(--measure);padding:var(--s3) 0;border-top:1px solid var(--line-soft)}
+.reveal{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);margin:0 0 var(--s5);max-width:34rem;padding:var(--s2) 0 0}
 .reveal div{font-size:.94rem;line-height:1.5;color:var(--text-soft)}
-.reveal div::before{display:block;font-family:var(--font-label);font-size:.67rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);margin-bottom:.15rem}
+.reveal div::before{display:block;font-family:var(--font-label);font-weight:700;font-size:.78rem;color:var(--text-soft);margin-bottom:.15rem}
 .reveal .then::before{content:"Then"} .reveal .now::before{content:"On the record"}
 @media (min-width:600px){.reveal{grid-template-columns:1fr 1fr;column-gap:var(--s5)}}
 /* a result page is tighter, so Next entry stays on a laptop screen */
@@ -176,14 +187,12 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 .textlink{text-align:left}
 /* margin notes: set apart by voice, not by boxes */
 .why,.margin .why{margin:0 0 var(--s5);font-style:italic;font-size:.94rem;line-height:1.5;color:var(--text)}
-.why b,.epiphany b{display:block;font-family:var(--font-label);font-style:normal;font-weight:700;font-size:.67rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:var(--s1)}
-:root[data-theme="dark"] .why b,:root[data-theme="dark"] .epiphany b{color:var(--link)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .why b,:root:not([data-theme="light"]) .epiphany b{color:var(--link)}}
+.why b,.epiphany b{display:block;font-family:var(--font-label);font-style:normal;font-weight:700;font-size:.78rem;line-height:1.35;color:var(--text);margin-bottom:var(--s1)}
 .epiphany{margin:0 0 var(--s5);font-size:.9rem;line-height:1.5;color:var(--text-soft)}
 .because{margin:0 0 var(--s5);font-size:.84rem}
 .because ul{margin:var(--s1) 0 0;padding-left:1rem}
 .because li{margin-bottom:var(--s1)}
-.cf{display:block;font-family:var(--font-label);font-size:.67rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-top:.1rem}
+.cf{display:block;font-family:var(--font-label);font-size:.74rem;color:var(--text-faint);margin-top:.1rem}
 .ledger{font-family:var(--font-label);font-size:.78rem;margin:0;padding:0;list-style:none;line-height:1.5;font-variant-numeric:tabular-nums}
 .ledger li{display:flex;justify-content:space-between;gap:var(--s3);padding:.15rem 0;color:var(--text)}
 .ledger li span:last-child{font-weight:700}
@@ -193,6 +202,10 @@ button[disabled]{opacity:.5;cursor:not-allowed}
 figure{margin:var(--s5) 0;max-width:var(--measure)}
 figure img{display:block;width:100%;height:auto;background:#fff;padding:.45rem .45rem .45rem;border:1px solid var(--line-soft);border-radius:var(--r);transform:rotate(-1.5deg)}
 figcaption{font-family:var(--font-label);font-size:.68rem;letter-spacing:.03em;color:var(--text-faint);margin-top:var(--s3)}
+/* screenshots: straight, thin line, no print frame, and a link to the full size */
+figure.screen img{padding:0;transform:none;border-color:var(--line)}
+figure.screen a{display:block}
+figure.screen figcaption a{display:inline-block;padding:.45rem 0;color:var(--link)}
 .clipbtn{margin-top:var(--s2)}
 /* a scene with a photo: writing on the left, the photo taped in on the right. On small screens: text, photo, choices. */
 .spread.has-photo{display:flex;flex-direction:column}
@@ -231,12 +244,15 @@ figcaption{font-family:var(--font-label);font-size:.68rem;letter-spacing:.03em;c
 .title-screen h1{font-size:clamp(2.5rem,12vw,4.2rem);line-height:.95;letter-spacing:-.025em;margin:0 0 var(--s3);max-width:9ch}
 .subtitle{font-size:1.25rem;font-style:italic;color:var(--text-soft);margin:0 0 var(--s5)}
 .lede{font-size:1.3rem;line-height:1.4;color:var(--text);max-width:24rem;margin:0 0 var(--s3)}
-.meta{font-family:var(--font-label);font-size:.74rem;line-height:1.55;letter-spacing:.02em;color:var(--text-faint);max-width:26rem;margin:0}
+.meta{font-family:var(--font-label);font-size:.74rem;line-height:1.55;letter-spacing:.02em;color:var(--text-faint);max-width:22rem;margin:0}
 .title-screen .menu{margin:var(--s5) 0 0}
 .start-row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:stretch}
 .linkrow{display:flex;flex-wrap:wrap;gap:0 var(--s4);margin:var(--s4) 0 0;max-width:none}
 .linkrow button,.textlink{background:none;border:0;padding:0;color:var(--text);font-size:.92rem;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:.4em}
 .linkrow button:hover,.textlink:hover{text-decoration-color:var(--accent);color:var(--link)}
+.linkrow.foot{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--line-soft)}
+.linkrow.foot button{font-family:var(--font-label);font-size:.78rem;color:var(--text-soft);text-decoration:none}
+.linkrow.foot button:hover{text-decoration:underline;color:var(--link)}
 @media (min-width:860px){
   .title-screen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(40rem,calc(100vh - 7rem));margin-top:var(--s5)}
   .title-photo{order:2;display:flex;flex-direction:column;justify-content:center;padding:var(--s6);border-left:1px solid var(--rule);background:linear-gradient(90deg,var(--surface),transparent 2.2rem)}
@@ -244,21 +260,25 @@ figcaption{font-family:var(--font-label);font-size:.68rem;letter-spacing:.03em;c
   .title-screen h1{font-size:clamp(2.6rem,5.6vw,4.2rem)}
 }
 
-/* ---- reading pages: one centered sheet, entries separated by hairlines ---- */
-.log-page.solo{grid-template-columns:minmax(0,1fr);max-width:48rem;margin-left:auto;margin-right:auto}
-.log-page.solo .vitals{grid-template-columns:minmax(0,1fr)}
+/* ---- reading pages: the same sheet as a scene. On a wide screen, section headings sit in the margin. ---- */
+.log-page.solo{grid-template-columns:minmax(0,1fr)}
 .log-page.solo .log-body{grid-column:1;grid-row:auto;border-left:0;padding:var(--s5) var(--s6) var(--s6) calc(var(--s6) + .25rem)}
 .log-page.solo .log-body::before{display:block;left:var(--s4)}
-.log-page.solo .log-body p{max-width:36rem}
+.log-page.solo .log-body p{max-width:31rem}
+@media (min-width:900px){
+  .log-page.solo .log-body{padding:var(--s5) var(--s6) var(--s6) calc(var(--margin-w) + var(--s6))}
+  .log-page.solo .log-body::before{left:var(--margin-w)}
+  .solo .entry{position:relative;min-height:4.5rem}
+  .solo .entry>.entry-label{position:absolute;top:var(--s5);left:calc(0rem - var(--margin-w) - var(--s6) + var(--s5));width:calc(var(--margin-w) - var(--s5) - var(--s4));margin:0;font-size:1rem}
+  .solo .entry:first-of-type>.entry-label{top:var(--s2)}
+}
 .entry{padding:var(--s5) 0 var(--s2);border-top:1px solid var(--line-soft)}
 .entry:first-of-type{border-top:0;padding-top:var(--s2)}
 .entry-label{margin:0 0 var(--s3)}
 .entry p{margin:0 0 var(--s3)}
 .entry.closing{padding-top:var(--s5)}
 .summary .page-actions+.entry{margin-top:var(--s6)}
-.phase-head{font-family:var(--font-label);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-size:.78rem;border-bottom:2px solid var(--text);padding-bottom:var(--s2);margin:var(--s7) 0 var(--s2)}
-:root[data-theme="dark"] .phase-head{color:var(--link)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .phase-head{color:var(--link)}}
+.phase-head{color:var(--text);font-size:1.6rem;border-bottom:2px solid var(--text);padding-bottom:var(--s2);margin:var(--s7) 0 var(--s2)}
 .answer-title{font-size:1.35rem;margin:0 0 var(--s3)}
 .traits{margin:var(--s2) 0 0;padding-left:1.1rem}
 .traits li{margin:var(--s1) 0}
@@ -289,26 +309,28 @@ table.compare td{font-family:var(--font-label);font-weight:700}
 .reverb>li{border-top:1px solid var(--line-soft);padding:var(--s3) 0}
 .reverb .from{display:block;font-weight:700;line-height:1.4}
 .reverb .to{display:block;margin:var(--s2) 0 0 var(--s4);font-size:.94rem;line-height:1.45;color:var(--text-soft)}
-.reverb .when{font-family:var(--font-label);font-size:.67rem;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint);margin-right:.35rem}
+.reverb .when{font-family:var(--font-label);font-size:.76rem;font-weight:400;color:var(--text-faint);margin-right:.35rem}
 .runlist{list-style:none;padding:0;margin:var(--s2) 0 var(--s4)}
 .runlist li{display:grid;gap:var(--s2) var(--s5);padding:var(--s3) 0;border-bottom:1px solid var(--line-soft);line-height:1.4}
 .runlist .pick{font-size:.94rem;color:var(--text-soft)}
-.runlist .who{display:block;font-family:var(--font-label);font-size:.67rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-faint)}
+.runlist .who{display:block;font-family:var(--font-label);font-size:.76rem;color:var(--text-faint)}
 @media (min-width:700px){.runlist li{grid-template-columns:10.5rem 1fr 1fr}.runlist li.same .pick{grid-column:2/-1}}
 /* receipts: filed notes, the source on a folder tab */
 .notes-list{list-style:none;margin:0;padding:0;display:grid;gap:0 var(--s5);align-items:start}
 @media (min-width:700px){.notes-list{grid-template-columns:1fr 1fr}.notes-list li:only-child{grid-column:1/-1}}
 .notes-list li{position:relative;background:var(--sheet);border:1px solid var(--line-soft);border-radius:0 var(--r) var(--r) var(--r);margin:var(--s6) 0 var(--s2);padding:var(--s3) var(--s4);font-size:.92rem;line-height:1.5}
-.notes-list .tab{position:absolute;bottom:100%;left:-1px;font-family:var(--font-label);font-size:.67rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.25;padding:.35rem .6rem .3rem;background:var(--surface);border:1px solid var(--line-soft);border-bottom:0;border-radius:var(--r) var(--r) 0 0;color:var(--text-soft);max-width:100%}
+.notes-list .tab{position:absolute;bottom:100%;left:-1px;font-family:var(--font-label);font-size:.74rem;line-height:1.25;padding:.35rem .6rem .3rem;background:var(--surface);border:1px solid var(--line-soft);border-bottom:0;border-radius:var(--r) var(--r) 0 0;color:var(--text-soft);max-width:100%}
 .notes-list b{display:block;font-size:1rem}
 /* at a glance */
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:0 var(--s4);margin:var(--s2) 0 var(--s4)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s4);margin:var(--s2) 0 var(--s4)}
+@media (min-width:600px){.nums{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .nums>div{border-top:2px solid var(--text);padding:var(--s3) 0 var(--s4)}
 .nums dd{margin:0;font-family:var(--font-label);font-weight:700;font-size:2.1rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
-.nums dt{font-family:var(--font-label);font-size:.68rem;line-height:1.4;letter-spacing:.03em;color:var(--text-soft);margin-top:var(--s2)}
-.glance-ans{border-top:1px solid var(--line-soft);padding:var(--s4) 0}
-.glance-ans h4{margin:0 0 var(--s2);font-size:1.05rem}
-.glance-ans .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--text-soft);max-width:none}
+.nums dt{font-family:var(--font-label);font-size:.78rem;line-height:1.4;color:var(--text-soft);margin-top:var(--s2)}
+.glance-ans{padding:0 0 var(--s5)}
+.solo .epiphany{max-width:29rem;margin-top:var(--s4)}
+.glance-ans h4{margin:0 0 var(--s1);font-size:1.05rem}
+.glance-ans .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--text-soft)}
 .glance-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:var(--s5) var(--s4)}
 .glance-photos figure{margin:0}
 .glance-photos img{aspect-ratio:4/3;object-fit:cover}
@@ -324,13 +346,16 @@ table.compare td{font-family:var(--font-label);font-weight:700}
 .part-num span{font-size:.7rem;font-weight:400;color:var(--text-faint);margin-left:.35rem}
 .margin .traits{list-style:none;padding:0;margin:var(--s3) 0 0}
 .margin .traits li{margin:0 0 var(--s3);line-height:1.45}
-.margin .traits b{display:block;font-family:var(--font-label);font-size:.67rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text);margin-bottom:.1rem}
+.margin .traits b{display:block;font-family:var(--font-label);font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:.1rem}
 .margin .traits .ic{float:left;margin:.05rem .45rem 0 0}
 .quiet-scene .log-page{background:var(--bg)}
 .quiet-scene .prose{font-size:1.25rem;line-height:1.6}
 
-/* ---- motion: three moves only (stamp, ink fade, page turn) ---- */
-.page-turn{animation:turn .22s linear both}
+/* ---- motion: four moves only (stamp, ink fade, page turn, Hours spent) ---- */
+.page-turn{animation:turn .18s linear both}
+.week-blocks i.now{animation:spend .18s steps(2,end) both}
+@keyframes spend{from{background-color:var(--text)}to{background-color:transparent}}
+.vitals .d{animation:ink .18s linear both}
 @keyframes turn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 :root[data-motion="reduce"] *{transition:none!important;animation:none!important}
@@ -344,6 +369,7 @@ table.compare td{font-family:var(--font-label);font-weight:700}
   .log-top{padding:var(--s3) var(--s4) var(--s2)}
   .vitals{padding:var(--s3) var(--s4)}
   .vitals dl{gap:var(--s3)}
+  .wide-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   .vitals dd{font-size:1.05rem}
   .log-body{padding:var(--s4) var(--s4) var(--s5) calc(var(--s4) + .6rem)}
   .margin{padding:var(--s4) var(--s4) 0 calc(var(--s4) + .6rem)}
@@ -379,3 +405,4 @@ table.compare td{font-family:var(--font-label);font-weight:700}
 /* A line in Matt's own words, when your pick matches his. */
 .mnote{font-style:italic}
 .mnote span{font-style:normal}
+.phase-head+.entry{border-top:0}

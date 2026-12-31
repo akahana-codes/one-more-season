@@ -83,7 +83,7 @@
   function title() {
     state = null; shown = {}; prevStats = null; $("topbar").hidden = true; const saved = !!readProgress();
     show(`<section class="title-screen">
-      <figure class="title-photo"><img src="assets/photos/McDonaldsRun.jpg" width="1000" height="750" alt="Four friends crammed in a car making faces at the camera" loading="eager"><figcaption>#TheBestCommunity #JRSonTop</figcaption></figure>
+      <figure class="title-photo"><img src="${esc(S.cover.src)}" width="752" height="501" alt="${esc(S.cover.alt)}" loading="eager"><figcaption>${esc(S.cover.caption)}</figcaption></figure>
       <div class="cover">
       <p class="tagline">Fall 2026 &middot; Residence Life</p>
       <h1>${esc(S.title)}</h1>
@@ -92,7 +92,8 @@
       <p class="meta">Three parts, ${E.runLength(S).min} to ${E.runLength(S).max} short scenes, depending on your choices. About 15 minutes to play.${answersAvailable() ? " In a hurry? At a glance takes about 3." : ""} No score, no login.</p>
       <div class="menu">
         <div class="start-row">${saved ? '<button class="primary" id="continue">Continue</button>' : ""}<button${saved ? "" : ' class="primary"'} id="begin">Begin</button>${answersAvailable() ? '<button id="glance">At a glance</button>' : ""}</div>
-        <p class="linkrow"><button id="linear">Read it straight</button>${answersAvailable() ? '<button id="answers">The five answers</button>' : ""}<button id="outside">Outside the hall</button><button id="howto">How this works</button><button id="settings">Settings</button><button id="credits">Credits</button></p>
+        <p class="linkrow"><button id="linear">Read it straight</button>${answersAvailable() ? '<button id="answers">The five answers</button>' : ""}</p>
+        <p class="linkrow foot"><button id="outside">Outside the hall</button><button id="howto">How this works</button><button id="settings">Settings</button><button id="credits">Credits</button></p>
       </div>      </div></section>`);
     bind("continue", resume); bind("begin", () => intro()); bind("linear", () => linear()); bind("glance", () => glanceScreen(title)); bind("answers", () => answersScreen(title)); bind("outside", () => outsideScreen(title)); bind("howto", () => tutorial(title)); bind("settings", () => settingsScreen(title)); bind("credits", credits);
   }
@@ -100,13 +101,13 @@
   /* ---------- shared page pieces ---------- */
   const entry = (label, inner, cls) => `<section class="entry${cls ? " " + cls : ""}"><h3 class="entry-label">${esc(label)}</h3>${inner}</section>`;
   /* sheet(): every screen is a page of the log. solo = no margin column (text-only pages). */
-  const sheet = (label, date, inner, o) => { o = o || {}; const m = o.margin ? `<aside class="margin ${o.marginAfter ? "after" : "before"}" aria-label="Margin">${o.margin}</aside>` : ""; return `<article class="log-page${o.solo ? " solo" : ""}${o.cls ? " " + o.cls : ""}">${logTop(label, date)}${o.vitals || ""}${o.marginAfter ? "" : m}<div class="log-body">${inner}</div>${o.marginAfter ? m : ""}</article>`; };
+  const sheet = (label, date, inner, o) => { o = o || {}; const m = o.margin ? `<aside class="margin ${o.marginAfter ? "after" : "before"}" aria-label="Margin">${o.margin}</aside>` : ""; return `<article class="log-page${o.solo ? " solo" : ""}${o.cls ? " " + o.cls : ""}">${logTop(label, date, o.back)}${o.vitals || ""}${o.marginAfter ? "" : m}<div class="log-body">${inner}</div>${o.marginAfter ? m : ""}</article>`; };
   const receiptNotes = (list) => `<ul class="notes-list">${list.map((r) => `<li><span class="tab">${esc(r.source)}</span><b>${esc(r.label)}</b> ${esc(r.detail)}</li>`).join("")}</ul>`;
 
   function tutorial(back) {   // a reference page: Begin goes straight to the stat line, which teaches the core rule
     show(sheet("Duty log", "How this works", `<h2 class="entry-title">How this works</h2>
       ${S.tutorial.map((c) => entry(c.h, `<p>${esc(c.t)}</p>`)).join("")}
-      <div class="page-actions"><button class="primary" id="tback">${back === title ? "Back to the title" : "Back"}</button></div>`, { solo: true }));
+      <div class="page-actions"><button class="primary" id="tback">${back === title ? "Back to the title" : "Back"}</button></div>`, { solo: true, back: "tback" }));
     bind("tback", back);
   }
 
@@ -121,6 +122,18 @@
     bind("start", () => phaseBanner()); bind("rules", () => tutorial(() => intro(true)));
   }
 
+  /* What was left when a part ended. */
+  function keptNote(p) {
+    if (p < 0 || state.kept[p] === undefined) return "";
+    const n = state.kept[p];
+    return `<p class="notes">${n ? `You kept ${n} Hour${n > 1 ? "s" : ""} for yourself in Part ${p + 1}: Capacity +${n * E.KEPT_CAPACITY}` : `You kept no Hours for yourself in Part ${p + 1}`}</p>`;
+  }
+  /* Where the Hours went, next to Matt's. Game numbers, not a record of real time. */
+  function hoursEntry(mt) {
+    const rows = [["Given to the work and the people", state.given, mt.given], ["Kept for yourself", E.keptTotal(state), E.keptTotal(mt)], ["Borrowed from yourself", state.borrowed, mt.borrowed]];
+    return entry("Where your Hours went", `<table class="compare hours-table"><thead><tr><th></th><th><i class="mk you" aria-hidden="true"></i>You</th><th><i class="mk matt" aria-hidden="true"></i>Matt</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table><p class="muted small">These are Hours in the game, not a record of real time.</p>`);
+  }
+
   function phaseBanner() {
     saveProgress("part");
     const sc = E.currentScene(state, S), ph = S.phases[sc.phase], pr = E.phaseProgress(state, S);
@@ -128,7 +141,7 @@
     const note = `<div class="block"><span class="note-label">Part</span><p class="part-num">${sc.phase + 1}<span> of ${S.phases.length}</span></p></div>
       <div class="block"><span class="note-label">Entries</span><p>${n}</p></div>
       <div class="block"><span class="note-label">Hours</span><p>${state.hours}</p></div>`;
-    show(sheet("Duty log", `Part ${sc.phase + 1} of ${S.phases.length}`, `<p class="tagline">New section</p><h2 class="part-title">${esc(ph.name.replace(" \u2013", "\u00a0\u2013"))}</h2><p class="part-sub">${esc(ph.sub)}</p>${state.budgetNote ? `<p class="notes">${esc(state.budgetNote)}</p>` : ""}
+    show(sheet("Duty log", `Part ${sc.phase + 1} of ${S.phases.length}`, `<h2 class="part-title">${esc(ph.name.replace(" \u2013", "\u00a0\u2013"))}</h2><p class="part-sub">${esc(ph.sub)}</p>${keptNote(sc.phase - 1)}${state.budgetNote ? `<p class="notes">${esc(state.budgetNote)}</p>` : ""}
       <div class="page-actions"><button class="primary" id="go">Open Part ${sc.phase + 1}</button></div>`, { cls: "page-turn part-page", margin: note }));
     bind("go", scene);
   }
@@ -136,23 +149,24 @@
   /* Vitals: the log page header. Words and numbers, not meters. prev (optional) adds ink-style deltas. */
   const hourTotals = {};
   const vword = (v) => (v <= 35 ? "low" : v <= 50 ? "holding" : "steady");
-  function weekStrip() {
+  function weekStrip(before) {   // before: Hours left ahead of this choice, so the ones just spent can be marked
     const ph = state.idx < S.scenes.length ? S.scenes[state.idx].phase : "x";
     hourTotals[ph] = Math.max(hourTotals[ph] || 0, state.hours);
     const tot = hourTotals[ph], left = state.hours;
-    const blocks = Array.from({ length: tot }, (_, i) => `<i class="${i < tot - left ? "spent" : "free"}"></i>`).join("");
+    const blocks = Array.from({ length: tot }, (_, i) => `<i class="${i < tot - left ? "spent" + (before !== undefined && i >= tot - before ? " now" : "") : "free"}"></i>`).join("");
     return `<div class="week" role="img" aria-label="Hours this part: ${left} left of ${tot}"><span class="week-label">Hours</span><span class="week-blocks">${blocks}</span><span class="week-n">${left} left</span></div>`;
   }
-  function vitals(prev, noWeek) {
+  function vitals(prev, noWeek, before) {
     const eff = E.statusEffects(state);
     const items = Object.keys(S.statNames).map((k) => {
       const v = state.stats[k], d = prev ? v - prev[k] : 0;
       const delta = d ? `<span class="d ${d > 0 ? "up" : "down"}"><span aria-hidden="true">${d > 0 ? "+" : "−"}${Math.abs(d)}</span><span class="sr-only">${d > 0 ? "up" : "down"} ${Math.abs(d)}</span></span>` : "";
-      return `<div class="v" data-level="${lvl(v)}"><dt>${S.statNames[k]}</dt><dd>${v}<span class="word">${vword(v)}</span>${delta}</dd></div>`;
+      return `<div class="v" data-level="${lvl(v)}"><dt>${S.statNames[k].replace(" Health", '<span class="wide-word"> Health</span>')}</dt><dd>${v}<span class="word">${vword(v)}</span>${delta}</dd></div>`;
     }).join("");
-    return `<div class="vitals" role="group" aria-label="Vitals"><dl>${items}</dl>${noWeek ? "" : weekStrip()}${eff.length ? `<p class="status"><b>Status:</b> ${eff.map((e) => `${esc(e.name)}: ${esc(e.text)}`).join(" ")}</p>` : ""}</div>`;
+    return `<div class="vitals" role="group" aria-label="Vitals"><dl>${items}</dl>${noWeek ? "" : weekStrip(before)}${eff.length ? `<p class="status"><b>Status:</b> ${eff.map((e) => `${esc(e.name)}: ${esc(e.text)}`).join(" ")}</p>` : ""}</div>`;
   }
-  const logTop = (label, date) => `<div class="log-top"><span class="log-label">${esc(label)}</span><span class="log-date">${esc(date || "")}</span></div>`;
+  /* back: id of the page's own Back button. Long reading pages repeat it in a header that stays on screen. */
+  const logTop = (label, date, back) => `<div class="log-top${back ? " stays" : ""}">${back ? `<button class="ghost topback" data-for="${back}">Back</button>` : `<span class="log-label">${esc(label)}</span>`}<span class="log-date">${esc(date || "")}</span></div>`;
 
   /* The date, written large in the margin. "Aug 22, 6:00 AM" splits into month, day, time; "Fall" stays one word. */
   function dateMark(d, cls) {
@@ -160,7 +174,8 @@
     return `<div class="block datemark${cls ? " " + cls : ""}">${m ? `<span class="note-label">${esc(m[1])}</span> <span class="day">${esc(m[2])}</span>${m[3] ? ` <span class="time">${esc(m[3])}</span>` : ""}` : `<span class="note-label">Date</span> <span class="day word">${esc(d || "")}</span>`}</div>`;
   }
   const promptLine = (sc) => (S.promptTagsOff || !(sc.answers || []).length ? "" : `<p class="prompt-note">Answers: ${(sc.answers || []).map((n) => esc(S.promptNames[n])).join(" / ")}</p>`);
-  function photoHtml(p) { return p && p.src ? `<figure><img src="${esc(p.src)}" alt="${esc(p.alt || "")}" loading="lazy">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>` : ""; }
+  function photoHtml(p) { if (p && p.screen) return `<figure class="screen"><a href="${esc(p.src)}" target="_blank" rel="noopener"><img src="${esc(p.src)}" alt="${esc(p.alt || "")}" loading="lazy"></a><figcaption>${esc(p.caption || "")} <a href="${esc(p.src)}" target="_blank" rel="noopener">Open full size<span class="sr-only"> in a new tab</span></a></figcaption></figure>`;
+    return p && p.src ? `<figure><img src="${esc(p.src)}" alt="${esc(p.alt || "")}" loading="lazy">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ""}</figure>` : ""; }
   function clipHtml(c) { return c && c.url ? `<p class="clipbtn"><a href="${esc(c.url)}" target="_blank" rel="noopener"><button type="button">Watch: ${esc(c.label)}</button></a></p>` : ""; }
 
   function scene() {
@@ -173,7 +188,8 @@
     const costs = sc.options.some((o) => E.optionInfo(state, sc, o).hours > 0);   // free choices say so only next to ones that cost
     const opts = sc.options.map((o, i) => {
       const inf = E.optionInfo(state, sc, o);
-      const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}` : costs ? "No Hours" : "");
+      const over = inf.hours - state.hours;   // more than the player has left
+      const meta = inf.locked ? inf.reason : (inf.hours ? `Costs ${inf.hours} Hour${inf.hours > 1 ? "s" : ""}${inf.hours !== (o.hours || 0) ? ` (usually ${o.hours})` : ""}, ${over > 0 ? `borrows ${over} from yourself` : "leaves " + -over}` : costs ? "No Hours" : "");
       return `<button data-i="${i}"${inf.locked ? ' disabled aria-disabled="true"' : ""}><span class="box" aria-hidden="true">${icon("trust")}</span><span><span class="opt-label">${esc(o.label)}</span>${meta ? `<span class="opt-meta">${esc(meta)}</span>` : ""}</span></button>`;
     }).join("");
     show(`<article class="log-page">${logTop("Duty log", "Entry " + pr.pos + " of " + of)}${vitals()}
@@ -189,7 +205,7 @@
   }
 
   function choose(sc, opt) {
-    const prev = Object.assign({}, state.stats), was = lastPick(sc);
+    const prev = Object.assign({}, state.stats), before = state.hours, was = lastPick(sc);
     const res = E.applyOption(state, S, sc, opt);
     const ahead = JSON.parse(JSON.stringify(state)), to = E.advance(ahead, S);   // the choice is made: Continue opens the entry after it
     saveProgress(to.finished ? "review" : to.phaseChanged ? "part" : "scene", ahead);
@@ -197,7 +213,7 @@
     const matts = E.canonOption(sc, state) === opt;   // Matt's initials go only on what Matt did
     const whyText = S.why && S.why[sc.id + "." + opt.id];
     const ledger = res.notes.map((n) => { const m = /^(.*?)\s([+-]\d+)$/.exec(n); return m ? `<li><span>${esc(m[1])}</span><span>${m[2].replace("-", "−")}</span></li>` : `<li><span>${esc(n)}</span></li>`; }).join("");
-    show(`<article class="log-page result-page">${logTop("Duty log", sc.date)}${vitals(prev)}
+    show(`<article class="log-page result-page">${logTop("Duty log", sc.date)}${vitals(prev, false, before)}
       <div class="log-body"><h2 class="entry-title">${esc(sc.title)}</h2>
         <div class="chosen"><span class="box" aria-hidden="true">${matts ? "MH" : icon("trust")}</span><span class="what">${esc(opt.label)}</span>${matts ? '<span class="stamp">Initialed</span>' : ""}</div>
         ${opt.result ? `<div class="result"><p>${esc(opt.result)}</p></div>` : ""}
@@ -212,6 +228,7 @@
         ${was ? `<div class="block echo"><span class="note-label">Last run</span><p>${was.id === opt.id ? "The same choice." : esc(was.label)}</p></div>` : ""}
         ${E.earns(state, sc, opt) ? `<div class="epiphany"><b>Epiphany: ${esc(sc.epiphany.name)}</b>${esc(sc.epiphany.text)}</div>` : ""}
         ${sc.m && opt.id === E.canonOption(sc, state).id ? `<p class="mnote block">\u201c${esc(sc.m)}\u201d <span>M.</span></p>` : ""}</aside></article>`, sc.quiet ? "quiet-scene" : "");
+    setTimeout(() => { const sr = $("sr"); if (sr) sr.textContent = sc.title + ". You chose: " + opt.label + ". " + (opt.result || ""); }, 60);   // the title alone would repeat what was just read
     bind("rcOpen", openReceipts);
     bind("next", () => { const a = E.advance(state, S); if (a.finished) review(); else if (a.phaseChanged) phaseBanner(); else scene(); });
   }
@@ -249,7 +266,7 @@
   function outsideScreen(back) {
     show(sheet("Duty log", "Outside the hall", `<h1 class="entry-title">Outside the hall</h1><p class="muted">${esc(S.outside.intro)}</p>
       ${S.outside.roles.map((r) => entry(r.name, `<p><b>${esc(r.role)}</b></p><p>${esc(r.did)}</p><p class="muted">${esc(r.met)}</p>`)).join("")}
-      <div class="page-actions"><button id="oback" class="primary">Back</button></div>`, { solo: true }));
+      <div class="page-actions"><button id="oback" class="primary">Back</button></div>`, { solo: true, back: "oback" }));
     bind("oback", back);
   }
 
@@ -273,6 +290,7 @@
         ${Object.keys(S.statNames).map((k) => `<tr><th scope="row">${esc(S.statNames[k])}</th><td>${state.stats[k]}</td><td>${mt.stats[k]}</td><td class="track" aria-hidden="true"><span class="line"><i class="mk matt" style="left:${mt.stats[k]}%"></i><i class="mk you" style="left:${state.stats[k]}%"></i></span></td></tr>`).join("")}</tbody></table>`)}
       ${wrappedHtml()}
       ${entry("The data", `<p class="big">${esc(S.referral.headline)}</p>`)}
+      ${hoursEntry(mt)}
       ${entry("Still not solved", `<p>${esc(S.stillNotSolved)}</p>`)}
       ${entry("Why I would come back", `<p>${esc(S.whyReturn)}</p>`)}
       <section class="entry closing">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</section>
@@ -309,7 +327,7 @@
       ${entry("Still not solved", `<p>${esc(S.stillNotSolved)}</p>`)}
       ${entry("Why I would come back", `<p>${esc(S.whyReturn)}</p>`)}
       <section class="entry closing">${S.epilogue.map((t) => `<p class="quote">${esc(t)}</p>`).join("")}</section>
-      <div class="page-actions"><button id="back" class="primary">${back === title ? "Back to title" : "Back"}</button></div>`, { solo: true }));
+      <div class="page-actions"><button id="back" class="primary">${back === title ? "Back to title" : "Back"}</button></div>`, { solo: true, back: "back" }));
     bind("back", back);
     main.querySelectorAll("[data-part]").forEach((b) => b.addEventListener("click", () => { const h = $("part-" + b.dataset.part); h.focus({ preventScroll: true }); h.scrollIntoView(); }));
     if (anchor) { const el = document.getElementById("scene-" + anchor); if (el) el.scrollIntoView(); }
@@ -321,10 +339,10 @@
     const g = S.glance || { numbers: [] };
     const photos = S.scenes.filter((sc) => sc.photo && sc.photo.src).map((sc) => sc.photo);
     show(sheet("Duty log", "At a glance", `<h1 class="entry-title">At a glance</h1><p class="muted">${esc(g.intro || "")}</p>
-      ${entry("By the numbers", `<dl class="nums">${g.numbers.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>`)}
+      ${entry("By the numbers", `<dl class="nums">${g.numbers.map((n) => `<div><dd>${esc(n.value)}</dd><dt>${esc(n.label)}</dt></div>`).join("")}</dl>${g.note ? `<p>${esc(g.note)}</p>` : ""}`)}
       ${entry("The five answers", `${(typeof ANSWERS !== "undefined" && ANSWERS.items ? ANSWERS.items : []).map((it) => `<article class="glance-ans"><h4>${it.n}. ${esc(it.title)}</h4><p class="clamp">${esc(it.text[0])}</p></article>`).join("")}<p><button id="gfull">Read the answers in full</button></p>`)}
       ${photos.length ? entry("Photos", `<div class="glance-photos">${photos.map((p) => photoHtml(p)).join("")}</div>`) : ""}
-      <div class="page-actions"><button id="gback" class="primary">Back</button></div>`, { solo: true }));
+      <div class="page-actions"><button id="gback" class="primary">Back</button></div>`, { solo: true, back: "gback" }));
     bind("gfull", () => answersScreen(() => glanceScreen(back))); bind("gback", back);
   }
   function answersScreen(back) {
@@ -338,7 +356,7 @@
           <div class="prose">${it.text.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
           ${scenes.length ? `<p class="muted small">In the game: ${scenes.map((s) => esc(s.title)).join(", ")}.</p><button class="goscene" data-scene="${scenes[0].id}">Read these scenes</button>` : ""}</section>`;
       }).join("")}
-      <div class="page-actions"><button id="back" class="primary">Back</button></div>`, { solo: true }));
+      <div class="page-actions"><button id="back" class="primary">Back</button></div>`, { solo: true, back: "back" }));
     main.querySelectorAll(".goscene").forEach((b) => b.addEventListener("click", () => linear(b.dataset.scene, () => answersScreen(back))));
     bind("back", back);
   }
@@ -403,6 +421,8 @@
   $("btnGlance").hidden = !answersAvailable();
   $("btnGlance").addEventListener("click", () => { closeReceipts(); const st = park(); glanceScreen(() => putBack(st)); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeReceipts(); });
+
+  main.addEventListener("click", (e) => { const t = e.target.closest(".topback"); if (t) $(t.dataset.for).click(); });
 
   loadSettings();
   title();

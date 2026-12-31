@@ -2,7 +2,8 @@ const STORY = {
   title: "ONE MORE SEASON",
   subtitle: "A reapplication",
   lede: "My fall as a Head RA, in about 20 short scenes, with the records behind them.",
-  waysThrough: "90 million",   /* checked by tools/count-ways.js */
+  cover: { src: "assets/photos/GroupPhoto_JRS_2627.jpg", alt: "The JR-S staff in matching light blue Residence Life shirts, posed together in rows", caption: "The JR-S staff, 2026 to 2027." },
+  waysThrough: "89 million",   /* checked by tools/count-ways.js */
   start: { trust: 50, community: 50, capacity: 70 },
   statNames: { trust: "Staff Trust", community: "Community Health", capacity: "Capacity" },
   promptNames: { 1: "Why return", 2: "Hardest conflict", 3: "My role on the team", 4: "Representing FSC", 5: "Favorite memory" },
@@ -20,7 +21,7 @@ const STORY = {
   intro: [
     "You're Matt Hang, Head RA for Spivey and JR-S.",
     "You're also SGA's Administrative VP, IFC's VP of PR and Marketing, and on the esports team. And a student.",
-    "Every choice costs Hours. If you run out, Capacity covers the rest."
+    "Most choices cost Hours. The ones you keep are yours. If you run out, you borrow from yourself."
   ],
 
   /* "Why the stat changed": one line per option, shown after you choose. Keyed scene.option. Describes the game's logic, not claims about real events. */
@@ -78,11 +79,11 @@ const STORY = {
     "systems.share": "Handing work off takes the most Hours, because someone has to explain it and check in. The numbers are small, but nothing follows you later. Driven adds a small bonus: a goal makes handoffs clear."
   },
   tutorial: [
-    { h: "Hours", t: "Each choice costs Hours. Each part gives you a set number of Hours. If you use more Hours than you have, you lose Capacity." },
+    { h: "Hours", t: "Each part gives you a set number of Hours, and most choices cost some. Hours you still have when a part ends are time for yourself: each one gives you 2 Capacity. If you spend more than you have, you borrow from yourself and lose Capacity." },
     { h: "Three numbers", t: "Staff Trust, Community Health and Capacity go from 0 to 100. Capacity is your energy. When Capacity is low, you get fewer Hours in the next part, you gain less, and the heaviest choices are locked. When Trust is high, system work costs less. A shortcut now can cost you later." },
     { h: "Traits and epiphanies", t: "Some choices give you a trait. A trait adds a small bonus when it fits the moment. Some choices end with an epiphany. An epiphany is a lesson you keep, and a few help you once later." },
     { h: "Receipts and no score", t: "Real records appear as you play. You can open Receipts from the top of any page. There is no score and no wrong answer. At the end, you can compare your season with Matt's." },
-    { h: "Every run is unique", t: "There are more than 90 million ways through this season." },
+    { h: "Every run is unique", t: "There are more than 89 million ways through this season." },
     { h: "Short on time?", t: "In any scene, use \"What did Matt do?\" to skip to Matt's real choices for that part. For the short version, use \"At a glance\" on the title page or at the top of the game. It takes about 3 minutes." }
   ],
 
@@ -95,7 +96,7 @@ const STORY = {
         { id: "handout", sets: "toldReferrals", label: "Hand out a one-pager and take questions", hours: 0, fx: { trust: 1, capacity: 1 }, tag: "task", result: "It is quick and tidy. The questions are good, but few people try saying a referral out loud." },
         { id: "practice", sets: "practicedReferrals", label: "Build it so they practice: data, a Kahoot, then scenarios", hours: 1, fx: { trust: 4 }, tag: "people", canon: true, result: "You open with the numbers, run a Kahoot as a quick check, then have small groups practice saying the referral out loud." }
       ],
-      photo: { src: "assets/photos/Aug12Kahoot.jpg", alt: "A Kahoot question on screen: Which student leader is most likely to know when a student is in need of help? The answer marked correct is Residential Advisor.", caption: "A question from the Kahoot, Aug 12." },
+      photo: { src: "assets/photos/Aug12Kahoot.jpg", screen: true, alt: "A Kahoot question on screen: Which student leader is most likely to know when a student is in need of help? The answer marked correct is Residential Advisor.", caption: "A question from the Kahoot, Aug 12." },
       epiphany: { name: "Practice Beats Lecture", text: "People keep what they do. A Kahoot turned the list of offices into a game, and saying the referral out loud made it something they could use. You have just figured out engaged learning." },
       reveal: { then: "What Matt did: built the session from scratch, with a Kahoot knowledge check.", now: "About thirty-six RAs went through it, in two back-to-back rounds." },
       receipts: [{ label: "Campus Partners and Resources 101", detail: "Aug 12: led the session twice back to back, about eighteen RAs a round, about thirty-six in all. It included a Kahoot knowledge check.", source: "Residence Life email (Jul 20) and Matt's records" }]
@@ -122,7 +123,7 @@ const STORY = {
       ],
       reveal: { then: "What Matt did: with Priscilla, built the calendar from the template the previous HRAs handed down, then kept revising it.", now: "The log shows 8+ spacing fixes this cycle and no unfilled days." },
       receipts: [
-        { label: "On-call calendar", detail: "The full RA staff, 134 shifts, August through December. No unfilled days found in the logged calendar.", source: "On-call calendar" },
+        { label: "On-call calendar", detail: "The full RA staff, 134 shifts, Aug 10 to Dec 21. No night is uncovered in the final schedule.", source: "On-call calendar" },
         { label: "Spacing fixes", detail: "8+ scheduling and spacing fixes logged this cycle.", source: "On-call calendar" }
       ]
     },
@@ -133,10 +134,10 @@ const STORY = {
         { id: "quick", if: [{ flag: "rushedCalendar", cf: "The On-Call Calendar, August", fx: { trust: -3 }, note: "The kinks in the AI calendar make this swap messier: Staff Trust -3" }], label: "Leave it with the RA to sort out", hours: 0, fx: { trust: -2 }, tag: "task", result: "You keep your evening. The RA has one more thing to handle." },
         { id: "check", if: [{ flag: "rushedCalendar", cf: "The On-Call Calendar, August", hours: 1, note: "More to untangle in the AI calendar: 1 Hour more" }], label: "Ask the RAs who marked themselves available", hours: 2, fx: { trust: 4 }, tag: "system", trait: { id: "overthinker", stat: "trust", amt: 3, note: "Overthinker" }, canon: true, result: "You go back to the availability form and ask those RAs directly, and the shift gets covered. The swap leaves one RA with two shifts four days apart. You flag it for a follow-up fix. Swaps now run through a Discord channel, and the emails copy Priscilla and the CD, so team leadership stays on the same page." }
       ],
-      photo: { src: "assets/photos/SwapRequestsChannel.jpg", alt: "The swap-requests channel in the RA Discord, a list of dated swap posts", caption: "The swap-requests channel." },
+      photo: { src: "assets/photos/SwapRequestsChannel.jpg", screen: true, alt: "The swap-requests channel in the RA Discord, a list of dated swap posts", caption: "The swap-requests channel." },
       perk: { tag: "system", fx: { trust: 1 }, note: "Catch the Side Effect, you check what else changes: Staff Trust +1", cf: "A Swap Request, Sept 9" },
       epiphany: { name: "Catch the Side Effect", text: "A swap isn't done until you've checked what else it changes, if it affects anyone, and if everyone who should be looped in is in fact looped in." },
-      receipts: [{ label: "Swaps handled", detail: "6 RA-submitted swap requests facilitated, including one where the swap created a spacing violation that was caught and flagged. Matt started a Discord channel for swap requests and sent the emails with Priscilla and the CD copied, to keep team leadership on the same page.", source: "Swap and coverage log" }]
+      receipts: [{ label: "Swaps handled", detail: "11 shift swaps handled, including one where the swap created a spacing violation that was caught and flagged. Matt started a Discord channel for swap requests and sent the emails with Priscilla and the CD copied, to keep team leadership on the same page.", source: "Swap and coverage log" }]
     },
     {
       id: "rush", phase: 1, kind: "beat", title: "Fall Rush", date: "Sept 14\u201319", answers: [4],
@@ -328,13 +329,13 @@ const STORY = {
       id: "memory", phase: 2, kind: "beat", quiet: true, title: "The Part That Stuck", date: "Oct 23", answers: [5],
       text: [
         "Back to October 23.",
-        "Wii Party 3 with Tyree, Priscilla and Asher, then a McDonald's run at 12 AM. Everyone ordered their favorite, and you got three McChickens.",
+        "Wii Party 3 with a few friends on staff, then a McDonald's run at 12 AM. Everyone ordered their favorite, and you got three McChickens.",
         "Somewhere in there, Tyree says you and Priscilla were part of why he applied for HRA.",
         "He tells you more over Thanksgiving. You still remember it."
       ],
       photo: { src: "assets/photos/McDonaldsRun.jpg", alt: "Four friends crammed in a car making faces at the camera", caption: "#TheBestCommunity #JRSonTop" },
       options: [{ id: "go", label: "Continue", hours: 0, fx: { trust: 2, community: 2 }, tag: "people", canon: true, result: "" }],
-      receipts: [{ label: "Nov 27 check-in", detail: "On-call day over Thanksgiving: stayed on campus, checked in on the team as HRA and as a friend, and spent the late night talking with RAs who stayed.", source: "Matt's records" }, { label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with Tyree, Priscilla and Asher.", source: "Matt's records" }]
+      receipts: [{ label: "Nov 26 check-in", detail: "On call on Thanksgiving: stayed on campus, checked in on the team as HRA and as a friend, and spent the late night talking with RAs who stayed.", source: "Matt's records" }, { label: "Oct 23, late night", detail: "Wii Party 3 and a 12 AM McDonald's run with a few friends on staff.", source: "Matt's records" }]
     }
   ],
   /* Outside the hall: one page, opened from the title or the Season Review. Every fact is already in a scene or the fact ledger. */
@@ -350,7 +351,7 @@ const STORY = {
   /* Fall 2026, wrapped: Matt's own numbers and lines (12/21). */
   wrapped: {
     numbers: [
-      { value: "8", label: "on-call shifts, with 8 reports in on time" },
+      { value: "8", label: "on-call shifts worked, with 8 reports in on time" },
       { value: "19 of 20", label: "weekly reports in on time" },
       { value: "76", label: "residents across 3 events, plus 1 passive program" }
     ],
@@ -365,13 +366,14 @@ const STORY = {
   glance: {
     intro: "A three-minute view: what the work looked like in numbers, the five written answers, and the photos.",
     numbers: [
-      { value: "134", label: "on-call shifts, August to December" },
-      { value: "6", label: "RA-submitted swaps facilitated" },
+      { value: "134", label: "on-call shifts scheduled for the whole staff, Aug 10 to Dec 21" },
+      { value: "0", label: "nights left uncovered" },
+      { value: "11", label: "shift swaps handled" },
       { value: "8+", label: "scheduling and spacing fixes" },
       { value: "175+", label: "attendees at the Camp LEAP Opening Ceremony" },
-      { value: "16", label: "RAs on the staff supported" },
-      { value: "Most", label: "RA application referrals, from a Residence Life shoutout" }
-    ]
+      { value: "16", label: "RAs on the staff supported" }
+    ],
+    note: "A Residence Life shoutout also credited me with the most RA application referrals."
   },
   referral: {
     headline: "Seeing that I had a role to play in getting people to apply was satisfying."
